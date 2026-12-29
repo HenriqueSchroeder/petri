@@ -11,5 +11,5 @@
     "noUncheckedIndexedAccess": true,
     "skipLibCheck": true
   },
-  "include": ["src", "tests", "experiments", "vite.config.ts"]
+  "include": ["src", "tests", "experiments", "vite.config.ts", "e2e", "playwright.config.ts"]
 }

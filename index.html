@@ -3,39 +3,119 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="description" content="Uma placa de Petri digital em que cada célula carrega uma rede neural que sofre mutação e seleção." />
+    <meta name="description" content="Uma placa de Petri digital em que cada célula tem um cérebro minúsculo. Envenene a placa e veja a seleção natural acontecer." />
+    <meta name="theme-color" content="#0d0f12" />
+    <meta property="og:title" content="Placa de Petri viva" />
+    <meta property="og:description" content="Cada célula tem um cérebro minúsculo. Envenene a placa e veja quem sobrevive." />
+    <meta property="og:image" content="https://henriqueschroeder.github.io/petri/preview.png" />
     <title>Placa de Petri viva</title>
-    <link rel="icon" href="data:," />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <canvas id="dish" aria-label="Placa de Petri"></canvas>
-    <aside>
+    <main id="bench">
+      <canvas id="dish" role="img" aria-label="Placa de Petri vista de cima, com as colônias de células"></canvas>
       <header>
         <h1>Placa de Petri viva</h1>
-        <p>Cada célula tem uma rede neural própria. Quem sobrevive se copia, com erros.</p>
+        <p>Ninguém ensina estas células. Quem sobrevive se copia, com erros.</p>
+        <button id="explain" type="button">Entenda o projeto</button>
       </header>
+      <div id="reading">
+        <fieldset id="views" class="segments"><legend>A cor mostra</legend></fieldset>
+        <p data-view="0">Cores parecidas, genes parecidos.</p>
+        <p data-view="1" hidden><i class="weak"></i>Não resiste ao veneno <i class="resistant"></i>Resiste</p>
+        <p data-view="2" hidden><i class="sugar"></i>Come açúcar <i class="waste"></i>Come restos</p>
+        <p data-view="3" hidden>Cada cor é um tipo de ataque. Mais clara, mais forte.</p>
+      </div>
+      <fieldset id="speeds" class="segments"><legend>Velocidade</legend></fieldset>
+    </main>
 
-      <section>
-        <div class="metric"><span>Resistência ao veneno</span><output id="tolerance">–</output></div>
-        <canvas class="chart" id="tolerance-chart"></canvas>
-        <div class="metric"><span>Espécies</span><output id="species">–</output></div>
-        <canvas class="chart" id="species-chart"></canvas>
-        <div class="metric"><span>Células vivas</span><output id="population">–</output></div>
-        <canvas class="chart" id="population-chart"></canvas>
-        <div class="metric"><span>Geração média</span><output id="generation">–</output></div>
-        <div class="metric"><span>Passo</span><output id="step">–</output></div>
+    <aside aria-label="Medidas e controles">
+      <section id="readings">
+        <div class="lead">
+          <span>Resistência ao veneno</span>
+          <output id="tolerance">–</output>
+        </div>
+        <canvas id="chart" role="img" aria-label="Resistência e ocupação da placa ao longo do tempo"></canvas>
+        <p class="lines"><i class="resistant line"></i>Resistência <i class="line"></i>Placa ocupada <i class="dose line"></i>Veneno</p>
+        <dl>
+          <div><dt>Células vivas</dt><dd id="population">–</dd></div>
+          <div><dt>Espécies</dt><dd id="species">–</dd></div>
+          <div><dt>Geração</dt><dd id="generation">–</dd></div>
+        </dl>
       </section>
 
-      <fieldset id="tools"><legend>Ferramenta</legend></fieldset>
-      <label class="slider">Tamanho do pincel<input id="radius" type="range" min="4" max="70" value="22" /></label>
-      <button id="flood" type="button">Envenenar a placa inteira</button>
-      <fieldset id="views"><legend>Cor mostra</legend></fieldset>
-      <fieldset id="speeds"><legend>Velocidade</legend></fieldset>
-      <label class="slider">Taxa de mutação<input id="mutation" type="range" min="0" max="0.06" step="0.001" /></label>
-      <button id="restart" type="button">Começar outra placa</button>
-      <p class="hint">Roda do mouse aproxima. Botão direito arrasta. Espaço pausa.</p>
+      <section>
+        <button id="flood" type="button">Envenenar a placa inteira</button>
+        <fieldset id="tools" class="grid"><legend>Ou use o pincel na placa</legend></fieldset>
+        <label>Tamanho do pincel<input id="radius" type="range" min="4" max="70" value="22" /></label>
+      </section>
+
+      <section>
+        <p class="plate">Placa nº <output id="seed">–</output>, passo <output id="step">–</output></p>
+        <div class="grid">
+          <button id="repeat" type="button">Repetir esta</button>
+          <button id="restart" type="button">Outra placa</button>
+        </div>
+        <label>Erros na cópia (mutação)<input id="mutation" type="range" min="0" max="0.06" step="0.001" /></label>
+      </section>
+      <p class="hint">Aproxime com a roda do mouse ou dois dedos. Arraste com o botão direito. Espaço pausa.</p>
     </aside>
+
+    <dialog id="guide" aria-labelledby="guide-title">
+      <header>
+        <h2 id="guide-title">Entenda o projeto</h2>
+        <fieldset id="levels" class="segments"><legend class="hidden">Nível da explicação</legend></fieldset>
+        <form method="dialog"><button type="submit" aria-label="Fechar explicação">Fechar</button></form>
+      </header>
+      <article data-level="simple">
+        <h3>Uma placa cheia de seres inventados</h3>
+        <p>Cada pontinho é uma célula. Ela come, gasta energia, disputa espaço, envelhece e morre. Tem também um cérebro minúsculo, que decide o que comer e para onde crescer.</p>
+        <p>Ninguém programou o melhor cérebro. No começo todos são sorteados, e a maioria é ruim. Quem consegue sobreviver se copia, e a cópia sai com pequenos erros. Alguns erros ajudam, e esses se espalham.</p>
+        <h3>O que acontece com o veneno</h3>
+        <div class="story">
+          <figure><img src="/story-before.png" width="320" height="320" loading="lazy" alt="Placa com células azuis e algumas manchas amarelas" /><figcaption>Antes: só as amarelas resistem.</figcaption></figure>
+          <figure><img src="/story-poisoned.png" width="320" height="320" loading="lazy" alt="Placa roxa de veneno com poucas ilhas amarelas" /><figcaption>Depois da dose: sobram ilhas.</figcaption></figure>
+          <figure><img src="/story-after.png" width="320" height="320" loading="lazy" alt="Placa quase toda amarela" /><figcaption>Mais tarde: elas tomam a placa.</figcaption></figure>
+        </div>
+        <p>O veneno não ensinou ninguém a resistir. Ele matou quem não resistia e deixou o espaço livre para o resto. É a mesma lógica das bactérias que resistem a antibióticos.</p>
+        <h3>Experimente</h3>
+        <ol>
+          <li>Em "A cor mostra", escolha Resistência e deixe a placa encher.</li>
+          <li>Tente adivinhar quem vai sobreviver.</li>
+          <li>Envenene a placa inteira e observe o gráfico.</li>
+          <li>Repita a mesma placa com o controle de erros na cópia no zero. O que muda?</li>
+        </ol>
+        <h3>O que isto não é</h3>
+        <p>Não é uma bactéria de verdade nem serve para prever o efeito de um remédio. As regras foram inventadas para deixar a seleção natural visível.</p>
+      </article>
+      <article data-level="technical" hidden>
+        <h3>Resumo</h3>
+        <p>Um autômato celular em que cada célula tem a própria rede neural, sem treino e sem gradiente. Os pesos só mudam por mutação na cópia, e a única pontuação é continuar vivo. Roda inteiro na GPU, com WebGPU e TypeScript, sem servidor.</p>
+        <h3>A rede de cada célula</h3>
+        <pre>24 entradas ─▶ 4 neurônios (tanh) ─▶ 12 saídas
+vizinhança       96 pesos               60 pesos
+comida, veneno                 ataque, defesa, memória,
+energia, idade                 dieta, resistência, secreção
+
++ 6 pesos para escolher a direção de reprodução
+= 162 pesos em uso, de 1 byte cada, num genoma de 168</pre>
+        <p>A placa padrão tem 384 × 384 posições, com cerca de 110 mil redes rodando ao mesmo tempo.</p>
+        <h3>Um passo, cinco compute shaders</h3>
+        <ol>
+          <li><b>think</b> roda a rede, cobra os custos e escolhe um alvo vizinho.</li>
+          <li><b>resolve</b> faz cada posição escolher o invasor mais forte. Como é o alvo que decide, duas células nunca escrevem no mesmo lugar.</li>
+          <li><b>commit</b> cria o filho com o genoma mutado e divide a energia.</li>
+          <li><b>deliver</b> copia para a grade só os genomas que nasceram.</li>
+          <li><b>diffuse</b> espalha comida e veneno.</li>
+        </ol>
+        <h3>Como sei que evolui</h3>
+        <p>Mudar não é evoluir. O experimento transplanta só os genomas para uma placa nova, sem memória e sem mutação, e põe dois grupos para competir. Em cinco sementes, os descendentes ficaram com 95% a 99,8% da placa contra os próprios ancestrais. Entre grupos iguais, o resultado ficou entre 44% e 61%.</p>
+        <h3>Limites</h3>
+        <p>As regras foram ajustadas à mão e "espécie" aqui é uma faixa de genomas parecidos, não uma definição biológica. O número da placa repete o sorteio, mas outra GPU pode arredondar diferente.</p>
+        <p><a href="https://github.com/HenriqueSchroeder/petri">Código, testes e experimentos no GitHub</a></p>
+      </article>
+    </dialog>
     <p id="error" role="alert" hidden></p>
     <script type="module" src="/src/main.ts"></script>
   </body>

@@ -49,13 +49,16 @@ fn pigment(c: Cell) -> vec3f {
     return oklch(0.38 + 0.42 * r, 0.05 + 0.13 * r, mix(4.6, 1.7, r));
   }
   if (V.mode == 2.0) { // diet
-    return oklch(0.68, 0.04 + 0.13 * abs(traits.x), select(5.9, 2.5, traits.x > 0.0));
+    return oklch(0.68, 0.04 + 0.13 * abs(traits.x), select(4.4, 1.1, traits.x > 0.0));
   }
   if (V.mode == 3.0) { // attack direction and strength
     return oklch(0.35 + 0.4 * length(c.chem.xy), 0.15, atan2(c.chem.y, c.chem.x));
   }
-  return oklch(clamp(0.64 + t.y * 0.5, 0.42, 0.86), 0.145, t.x * 11.0 + 0.6);
+  return oklch(clamp(0.67 + t.y * 0.5, 0.48, 0.88), 0.155, t.x * 11.0 + 0.6);
 }
+
+// Growth fronts are full of newborns, so they light up.
+fn newborn_glow(c: Cell) -> f32 { return 0.55 * exp(-c.age / 14.0); }
 
 fn close_up(pos: vec2f, background: vec3f) -> vec3f {
   let c = cell_at(vec2i(floor(pos)));
@@ -66,7 +69,7 @@ fn close_up(pos: vec2f, background: vec3f) -> vec3f {
   let body = 1.0 - smoothstep(0.44 - pixel, 0.44 + pixel, r);
   let nucleus = 1.0 - smoothstep(0.13 - pixel, 0.13 + pixel, distance(from_center, vec2f(0.05, 0.03)));
   let wall = smoothstep(0.30, 0.42, r);
-  let fill = 0.45 + 0.4 * smoothstep(0.0, 1.0, c.energy) + 0.4 * wall - 0.3 * nucleus;
+  let fill = 0.45 + 0.4 * smoothstep(0.0, 1.0, c.energy) + 0.4 * wall - 0.3 * nucleus + newborn_glow(c);
   return mix(background, pigment(c) * fill, body);
 }
 
@@ -76,7 +79,7 @@ fn close_up(pos: vec2f, background: vec3f) -> vec3f {
   let rim = distance(pos, vec2f(radius)) - (radius - 2.0);
   let toward = (pos - vec2f(radius)) / radius;
 
-  var color = vec3f(0.006, 0.007, 0.009);
+  var color = vec3f(0.00144, 0.00197, 0.00294);
   if (rim < 0.0) {
     let g = pos - 0.5;
     let base = vec2i(floor(g));
@@ -97,7 +100,7 @@ fn close_up(pos: vec2f, background: vec3f) -> vec3f {
       if (c.alive == 0u) { continue; }
       let t = unpack2x16snorm(c.tint);
       let young = 0.6 + 0.4 * smoothstep(0.0, 0.9, c.energy);
-      tissue += pigment(c) * young * w;
+      tissue += pigment(c) * (young + newborn_glow(c)) * w;
       cover += w;
       height += c.energy * w;
       slope += c.energy * (vec2f(o) * 2.0 - 1.0) * 0.5;
@@ -110,7 +113,7 @@ fn close_up(pos: vec2f, background: vec3f) -> vec3f {
       let membrane = smoothstep(0.002, 0.02, variance) * (1.0 - close);
       let normal = normalize(vec3f(-slope * 0.45 * (1.0 - close), 1.0));
       let light = normalize(vec3f(-0.5, -0.65, 0.75));
-      let shade = 0.62 + 0.5 * max(dot(normal, light), 0.0);
+      let shade = 0.72 + 0.55 * max(dot(normal, light), 0.0);
       let gloss = pow(max(dot(normal, normalize(light + vec3f(0.0, 0.0, 1.0))), 0.0), 40.0) * 0.05;
       let body = tissue / cover * shade * mix(1.0, 0.55, membrane) + gloss;
       let far = mix(agar, body, smoothstep(0.2, 0.8, cover));
@@ -120,7 +123,7 @@ fn close_up(pos: vec2f, background: vec3f) -> vec3f {
     }
     let toxin = 1.0 - exp(-env.z * 1.4);
     let hatch = 0.75 + 0.25 * sin((pos.x + pos.y) * 1.2);
-    color = mix(color, vec3f(0.55, 0.60, 0.02) * hatch, toxin * 0.5);
+    color = mix(color, vec3f(0.36, 0.06, 0.55) * hatch, toxin * mix(0.55, 0.2, min(cover, 1.0)));
     color *= 1.0 - 0.45 * smoothstep(-26.0, 0.0, rim);
   } else if (rim < 9.0) {
     let glass = sin(rim / 9.0 * 3.14159);

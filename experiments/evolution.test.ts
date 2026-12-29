@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { Simulation } from '../src/simulation';
 import { testDevice } from '../tests/gpu';
-import { duel, poisonDish, sampleGenomes, SIZE } from './assay';
+import { duel, SIZE, sampleGenomes } from './assay';
 
 const SEED = Number(process.env.SEED ?? 1);
 const CLEAN_STEPS = 2000;
@@ -25,7 +25,7 @@ test(`evolution, seed ${SEED}`, async () => {
       treated: (await treated.measure()).tolerance,
     });
     if (step === CLEAN_STEPS + TREATMENT_STEPS) break;
-    if (step >= CLEAN_STEPS) poisonDish(treated, DOSE);
+    if (step >= CLEAN_STEPS) treated.flood(DOSE);
     control.advance(DOSE_EVERY);
     treated.advance(DOSE_EVERY);
   }

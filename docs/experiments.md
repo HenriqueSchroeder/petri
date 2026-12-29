@@ -17,7 +17,7 @@ For each seed, on a 256 × 256 grid:
    genome is transplanted.
 5. Measure each group's share of the surviving cells.
 
-Two samples from the *same* control dish also compete. That duel should end near
+Two samples from the _same_ control dish also compete. That duel should end near
 50%, and its spread shows how much of a result is luck.
 
 ## Results
@@ -25,22 +25,22 @@ Two samples from the *same* control dish also compete. That duel should end near
 Share of the dish taken by the first group:
 
 | Seed | Descendants vs. ancestors | Same vs. same | Poisoned vs. control, with poison | Poisoned vs. control, no poison |
-|---|---|---|---|---|
-| 1 | 95.8% | 47.9% | 86.6% | 25.2% |
-| 2 | 96.5% | 51.9% | 83.8% | 2.6% |
-| 3 | 99.4% | 61.5% | 78.4% | 9.9% |
-| 4 | 95.3% | 49.1% | 86.0% | 22.4% |
-| 5 | 99.8% | 43.8% | 97.1% | 45.5% |
+| ---- | ------------------------- | ------------- | --------------------------------- | ------------------------------- |
+| 1    | 95.8%                     | 47.9%         | 86.6%                             | 25.2%                           |
+| 2    | 96.5%                     | 51.9%         | 83.8%                             | 2.6%                            |
+| 3    | 99.4%                     | 61.5%         | 78.4%                             | 9.9%                            |
+| 4    | 95.3%                     | 49.1%         | 86.0%                             | 22.4%                           |
+| 5    | 99.8%                     | 43.8%         | 97.1%                             | 45.5%                           |
 
 Mean resistance in the living population:
 
 | Seed | Step 2,000, both dishes | Step 4,000, control | Step 4,000, poisoned |
-|---|---|---|---|
-| 1 | 59.0% | 65.3% | 98.8% |
-| 2 | 8.3% | 5.7% | 98.1% |
-| 3 | 35.0% | 28.5% | 98.4% |
-| 4 | 63.4% | 50.6% | 98.7% |
-| 5 | 42.9% | 32.6% | 98.7% |
+| ---- | ----------------------- | ------------------- | -------------------- |
+| 1    | 59.0%                   | 65.3%               | 98.8%                |
+| 2    | 8.3%                    | 5.7%                | 98.1%                |
+| 3    | 35.0%                   | 28.5%               | 98.4%                |
+| 4    | 63.4%                   | 50.6%               | 98.7%                |
+| 5    | 42.9%                   | 32.6%               | 98.7%                |
 
 ## What this supports
 

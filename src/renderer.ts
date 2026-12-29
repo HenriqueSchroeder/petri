@@ -1,7 +1,7 @@
 import source from './render.wgsl?raw';
 import type { Simulation } from './simulation';
 
-export type Camera = { x: number; y: number; scale: number };
+export type View = { x: number; y: number; scale: number };
 export type Cursor = { x: number; y: number; radius: number };
 
 export class Renderer {
@@ -9,7 +9,10 @@ export class Renderer {
   private readonly uniforms: GPUBuffer;
   private readonly bindGroup: GPUBindGroup;
 
-  constructor(private readonly sim: Simulation, format: GPUTextureFormat) {
+  constructor(
+    private readonly sim: Simulation,
+    format: GPUTextureFormat,
+  ) {
     const { device } = sim;
     const module = device.createShaderModule({ code: source });
     this.pipeline = device.createRenderPipeline({
@@ -24,13 +27,13 @@ export class Renderer {
     });
   }
 
-  draw(target: GPUTexture, camera: Camera, mode: number, cursor: Cursor) {
+  draw(target: GPUTexture, view: View, mode: number, cursor: Cursor) {
     const { device, size } = this.sim;
     const { width, height } = target;
     device.queue.writeBuffer(
       this.uniforms,
       0,
-      new Float32Array([width, height, camera.x, camera.y, camera.scale, size, mode, cursor.radius, cursor.x, cursor.y]),
+      new Float32Array([width, height, view.x, view.y, view.scale, size, mode, cursor.radius, cursor.x, cursor.y]),
     );
     const encoder = device.createCommandEncoder();
     const pass = encoder.beginRenderPass({

@@ -4,8 +4,8 @@ A living Petri dish in the browser. Every cell carries its own tiny neural
 network. Nobody trains it: cells that survive copy themselves, the copies have
 errors, and selection does the rest.
 
-| Colonies meet (step 120) | About a hundred species (step 3,000) | Up close |
-|---|---|---|
+| Colonies meet (step 120)                        | About a hundred species (step 3,000)       | Up close                                      |
+| ----------------------------------------------- | ------------------------------------------ | --------------------------------------------- |
 | ![Colonies spreading](docs/images/colonies.png) | ![A crowded dish](docs/images/species.png) | ![Individual cells](docs/images/close-up.png) |
 
 ## Poison it
@@ -14,8 +14,8 @@ Yellow cells resist poison, blue ones do not. One dose over the whole dish
 leaves a few resistant islands, and 600 steps later their descendants own the
 place.
 
-| Before | 60 steps after the dose | 660 steps after |
-|---|---|---|
+| Before                                       | 60 steps after the dose               | 660 steps after                            |
+| -------------------------------------------- | ------------------------------------- | ------------------------------------------ |
 | ![Before](docs/images/resistance-before.png) | ![Poisoned](docs/images/poisoned.png) | ![After](docs/images/resistance-after.png) |
 
 ## Run it
@@ -31,13 +31,13 @@ npm run dev
 
 Open the address Vite prints. The interface is in Portuguese:
 
-| Control | What it does |
-|---|---|
-| Veneno, Açúcar, Raspar, Semear | Brushes: poison, sugar, scrape cells off, seed a new random species |
-| Envenenar a placa inteira | One dose of poison over the whole dish |
-| Cor mostra | Color by species, poison resistance, diet or attack |
-| Taxa de mutação | Mutation rate; at zero, evolution can only pick among existing genomes |
-| Wheel, right button, space | Zoom, pan, pause |
+| Control                        | What it does                                                           |
+| ------------------------------ | ---------------------------------------------------------------------- |
+| Veneno, Açúcar, Raspar, Semear | Brushes: poison, sugar, scrape cells off, seed a new random species    |
+| Envenenar a placa inteira      | One dose of poison over the whole dish                                 |
+| Cor mostra                     | Color by species, poison resistance, diet or attack                    |
+| Taxa de mutação                | Mutation rate; at zero, evolution can only pick among existing genomes |
+| Wheel, right button, space     | Zoom, pan, pause                                                       |
 
 URL options: `?seed=7` repeats a dish, `?size=512` changes the grid (128, 256,
 384 or 512) and `?gpu=high-performance` asks for the discrete GPU.
@@ -71,13 +71,13 @@ The rules of the world are in [docs/how-it-works.md](docs/how-it-works.md).
 
 ## Commands
 
-| Command | Purpose |
-|---|---|
-| `npm run dev` | Development server |
-| `npm test` | Tests, running the real shaders on your GPU through Dawn |
-| `npm run build` | Type check and production build |
+| Command                     | Purpose                                                        |
+| --------------------------- | -------------------------------------------------------------- |
+| `npm run dev`               | Development server                                             |
+| `npm test`                  | Tests, running the real shaders on your GPU through Dawn       |
+| `npm run build`             | Type check and production build                                |
 | `SEED=1 npm run experiment` | Evolution experiment, 30 to 40 s per seed on an integrated GPU |
-| `npm run snapshots` | Regenerates the images above |
+| `npm run snapshots`         | Regenerates the images above                                   |
 
 ## Credits
 
