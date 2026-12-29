@@ -4,10 +4,19 @@ export type Sample = Stats & { step: number };
 export type Line = { values: number[]; color: string };
 const MAX_SAMPLES = 600;
 
-/** Keeps the whole history by halving its resolution when it fills up. */
-export function record(history: Sample[], sample: Sample): Sample[] {
-  const next = [...history, sample];
-  return next.length > MAX_SAMPLES ? next.filter((_, i) => i % 2 === 0) : next;
+/** Keeps the whole run at an even resolution: when full, drops every other sample and records half as often. */
+export class History {
+  samples: Sample[] = [];
+  private gap = 0;
+
+  add(sample: Sample) {
+    const last = this.samples.at(-1);
+    if (last && (sample.step === last.step || sample.step - last.step < this.gap)) return;
+    this.samples.push(sample);
+    if (this.samples.length < MAX_SAMPLES) return;
+    this.samples = this.samples.filter((_, i) => i % 2 === 0);
+    this.gap = (sample.step - (this.samples[0]?.step ?? 0)) / this.samples.length;
+  }
 }
 
 /** Draws lines of values between 0 and 1 over the same steps, with a vertical mark at each dose. */

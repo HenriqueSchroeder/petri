@@ -5,6 +5,8 @@ const TOUCH_DELAY_MS = 90;
 
 export class DishInput {
   cursor: Point | null = null;
+  /** Identifies the current press, so one drag seeds a single species. */
+  press = 0;
 
   private readonly fingers = new Map<number, Point>();
   private strokes: Point[] = [];
@@ -16,7 +18,7 @@ export class DishInput {
     private readonly camera: Camera,
     private readonly brushRadius: () => number,
   ) {
-    canvas.addEventListener('pointerdown', this.press);
+    canvas.addEventListener('pointerdown', this.down);
     canvas.addEventListener('pointermove', this.move);
     canvas.addEventListener('pointerup', this.release);
     canvas.addEventListener('pointercancel', this.release);
@@ -24,6 +26,10 @@ export class DishInput {
       this.cursor = null;
     });
     canvas.addEventListener('contextmenu', (event) => event.preventDefault());
+    canvas.addEventListener('keydown', this.key);
+    canvas.addEventListener('blur', () => {
+      this.cursor = null;
+    });
     canvas.addEventListener('wheel', this.wheel, { passive: false });
   }
 
@@ -36,7 +42,33 @@ export class DishInput {
     return strokes;
   }
 
-  private readonly press = (event: PointerEvent) => {
+  private readonly key = (event: KeyboardEvent) => {
+    const step = this.brushRadius() / 2;
+    const moves: Record<string, [number, number]> = {
+      ArrowLeft: [-step, 0],
+      ArrowRight: [step, 0],
+      ArrowUp: [0, -step],
+      ArrowDown: [0, step],
+    };
+    const move = moves[event.key];
+    const cursor = this.cursor ?? { x: this.camera.x, y: this.camera.y };
+    if (move) this.cursor = this.camera.clamp({ x: cursor.x + move[0], y: cursor.y + move[1] });
+    else if (event.key === 'Enter') {
+      if (!event.repeat) this.press++;
+      this.cursor = cursor;
+      this.strokes.push(cursor);
+    } else if (event.key === '+' || event.key === '=') this.zoomAtCenter(1.3);
+    else if (event.key === '-') this.zoomAtCenter(1 / 1.3);
+    else return;
+    event.preventDefault();
+  };
+
+  private zoomAtCenter(factor: number) {
+    if (this.cursor && this.camera.zoom > 1) Object.assign(this.camera, this.cursor);
+    this.camera.zoomAt({ x: this.canvas.width / 2, y: this.canvas.height / 2 }, factor, this.canvas);
+  }
+
+  private readonly down = (event: PointerEvent) => {
     this.canvas.setPointerCapture(event.pointerId);
     this.fingers.set(event.pointerId, this.pixel(event));
     if (this.fingers.size > 1) {
@@ -46,12 +78,14 @@ export class DishInput {
       return;
     }
     if (event.button !== 0) return;
+    this.press++;
     this.painting = true;
     this.paintFrom = event.pointerType === 'touch' ? performance.now() + TOUCH_DELAY_MS : 0;
     this.stroke(event);
   };
 
   private readonly move = (event: PointerEvent) => {
+    if ((event.buttons & 1) === 0) this.painting = false;
     const pixel = this.pixel(event);
     const previous = this.fingers.get(event.pointerId);
     if (previous) {

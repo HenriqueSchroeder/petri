@@ -81,7 +81,10 @@ button[aria-pressed="true"] {
   border-color: var(--text);
   color: #14171b;
 }
-:is(button, input, a):focus-visible {
+#dish:focus-visible {
+  outline-offset: -3px;
+}
+:is(button, input, a, canvas):focus-visible {
   outline: 2px solid var(--text);
   outline-offset: 2px;
 }
@@ -198,11 +201,11 @@ aside label {
   display: block;
   margin-top: 14px;
 }
-output,
+aside span,
 dd {
   font-variant-numeric: tabular-nums;
 }
-.lead output {
+.lead span {
   display: block;
   font-size: 46px;
   line-height: 1.05;
@@ -216,7 +219,7 @@ dd {
   margin: 8px 0;
 }
 .lines {
-  font-size: 12.5px;
+  font-size: 12px;
   white-space: nowrap;
 }
 .lines i:not(:first-child) {
@@ -247,7 +250,7 @@ dd {
 .plate {
   margin-bottom: 8px;
 }
-.plate output {
+.plate span {
   color: var(--text);
   font-weight: 600;
 }
@@ -278,6 +281,10 @@ dialog header {
 }
 h2 {
   font-size: 19px;
+}
+.lead h2 {
+  font-size: 15px;
+  font-weight: 400;
 }
 dialog header form {
   margin-left: auto;
@@ -399,7 +406,8 @@ figcaption {
   }
   #speeds {
     order: 1;
-    padding-bottom: 20px;
+    margin-top: 16px;
+    padding: 0 20px 20px;
   }
   .segments button {
     padding: 9px 11px;

@@ -110,12 +110,28 @@ for (const width of [1920, 1366, 1280, 1024, 390]) {
   });
 }
 
-test('space pauses and resumes', async ({ page }) => {
+test('space pauses and resumes, even right after clicking a button', async ({ page }) => {
   await open(page);
+  await page.getByRole('button', { name: 'Outra placa' }).click();
+  const seed = await page.locator('#seed').innerText();
   await page.keyboard.press('Space');
   await expect(page.getByRole('button', { name: 'Pausa' })).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Space');
   await expect(page.getByRole('button', { name: 'Normal' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.locator('#seed')).toHaveText(seed);
+});
+
+test('the brush works from the keyboard', async ({ page }) => {
+  await open(page);
+  await page.getByRole('button', { name: 'Pausa' }).click();
+  await page.getByRole('button', { name: 'Raspar' }).click();
+  await page.locator('#radius').fill('70');
+  await page.waitForTimeout(1_000);
+  const before = await value(page, 'population');
+  await page.locator('#dish').focus();
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Enter');
+  await expect.poll(() => value(page, 'population')).toBeLessThan(before);
 });
 
 test('a browser without WebGPU gets an explanation', async ({ page }) => {

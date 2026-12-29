@@ -12,7 +12,7 @@ const TOOLS: [Brush, string][] = [
   ['scrape', 'Raspar'],
   ['seed', 'Semear'],
 ];
-const STRENGTH: Record<Brush, number> = { toxin: 0.25, food: 0.4, scrape: 1, seed: 1 };
+const STRENGTH: Record<Exclude<Brush, 'seed'>, number> = { toxin: 0.25, food: 0.4, scrape: 1 };
 const VIEWS: [number, string][] = [
   [0, 'Espécie'],
   [1, 'Resistência'],
@@ -129,8 +129,12 @@ async function start() {
   element('restart').onclick = () => restart(randomSeed());
   element('flood').onclick = () => {
     sim.flood(FLOOD_DOSE);
-    metrics.markPoison(sim.step);
+    metrics.markDose(sim.step);
   };
+  // A mouse click leaves the button focused, and the space key would press it again instead of pausing.
+  addEventListener('click', (event) => {
+    if (event.detail > 0 && event.target instanceof HTMLButtonElement) event.target.blur();
+  });
   addEventListener('keydown', (event) => {
     if (event.code !== 'Space' || event.target instanceof HTMLButtonElement || document.querySelector('dialog[open]'))
       return;
@@ -153,8 +157,9 @@ async function start() {
   let lastMeasure = -Infinity;
   const frame = async (now: number) => {
     const strokes = input.takeStrokes();
-    for (const { x, y } of strokes) sim.paint(tool, x, y, radius.valueAsNumber, STRENGTH[tool]);
-    if (strokes.length > 0 && tool === 'toxin') metrics.markPoison(sim.step);
+    const strength = tool === 'seed' ? input.press : STRENGTH[tool];
+    for (const { x, y } of strokes) sim.paint(tool, x, y, radius.valueAsNumber, strength);
+    if (strokes.length > 0 && tool === 'toxin') metrics.markStroke(sim.step);
     if (speed > 0) sim.advance(speed);
     const cursor = input.cursor ? { ...input.cursor, radius: radius.valueAsNumber } : { x: 0, y: 0, radius: 0 };
     renderer.draw(context.getCurrentTexture(), { x: camera.x, y: camera.y, scale: camera.scale(canvas) }, view, cursor);

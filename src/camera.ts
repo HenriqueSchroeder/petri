@@ -44,12 +44,16 @@ export class Camera {
     this.moveTo(this.x + before.x - after.x, this.y + before.y - after.y);
   }
 
+  clamp({ x, y }: Point): Point {
+    const inside = (value: number) => Math.min(Math.max(value, 0), this.size);
+    return { x: inside(x), y: inside(y) };
+  }
+
   private moveTo(x: number, y: number) {
     if (this.zoom === 1) {
       this.reset();
       return;
     }
-    this.x = Math.min(Math.max(x, 0), this.size);
-    this.y = Math.min(Math.max(y, 0), this.size);
+    Object.assign(this, this.clamp({ x, y }));
   }
 }

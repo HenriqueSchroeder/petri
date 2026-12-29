@@ -14,7 +14,8 @@
   </head>
   <body>
     <main id="bench">
-      <canvas id="dish" role="img" aria-label="Placa de Petri vista de cima, com as colônias de células"></canvas>
+      <!-- biome-ignore lint/a11y/noInteractiveElementToNoninteractiveRole: the canvas handles its own keys -->
+      <canvas id="dish" tabindex="0" role="application" aria-label="Placa de Petri. Setas movem o pincel, Enter pinta, mais e menos aproximam e afastam."></canvas>
       <header>
         <h1>Placa de Petri viva</h1>
         <p>Ninguém ensina estas células. Quem sobrevive se copia, com erros.</p>
@@ -22,7 +23,7 @@
       </header>
       <div id="reading">
         <fieldset id="views" class="segments"><legend>A cor mostra</legend></fieldset>
-        <p data-view="0">Cores parecidas, genes parecidos.</p>
+        <p data-view="0">Cada cor é uma família. Parentes próximos se parecem.</p>
         <p data-view="1" hidden><i class="weak"></i>Não resiste ao veneno <i class="resistant"></i>Resiste</p>
         <p data-view="2" hidden><i class="sugar"></i>Come açúcar <i class="waste"></i>Come restos</p>
         <p data-view="3" hidden>Cada cor é um tipo de ataque. Mais clara, mais forte.</p>
@@ -33,8 +34,8 @@
     <aside aria-label="Medidas e controles">
       <section id="readings">
         <div class="lead">
-          <span>Resistência ao veneno</span>
-          <output id="tolerance">–</output>
+          <h2>Resistência ao veneno</h2>
+          <span id="tolerance">–</span>
         </div>
         <canvas id="chart" role="img" aria-label="Resistência e ocupação da placa ao longo do tempo"></canvas>
         <p class="lines"><i class="resistant line"></i>Resistência <i class="line"></i>Placa ocupada <i class="dose line"></i>Veneno</p>
@@ -52,14 +53,14 @@
       </section>
 
       <section>
-        <p class="plate">Placa nº <output id="seed">–</output>, passo <output id="step">–</output></p>
+        <p class="plate">Placa nº <span id="seed">–</span>, passo <span id="step">–</span></p>
         <div class="grid">
           <button id="repeat" type="button">Repetir esta</button>
           <button id="restart" type="button">Outra placa</button>
         </div>
         <label>Erros na cópia (mutação)<input id="mutation" type="range" min="0" max="0.06" step="0.001" /></label>
       </section>
-      <p class="hint">Aproxime com a roda do mouse ou dois dedos. Arraste com o botão direito. Espaço pausa.</p>
+      <p class="hint">Aproxime com a roda do mouse ou dois dedos. Arraste com o botão direito. Espaço pausa. Sem mouse: Tab até a placa, setas, Enter, + e -.</p>
     </aside>
 
     <dialog id="guide" aria-labelledby="guide-title">
@@ -79,6 +80,8 @@
           <figure><img src="/story-after.png" width="320" height="320" loading="lazy" alt="Placa quase toda amarela" /><figcaption>Mais tarde: elas tomam a placa.</figcaption></figure>
         </div>
         <p>O veneno não ensinou ninguém a resistir. Ele matou quem não resistia e deixou o espaço livre para o resto. É a mesma lógica das bactérias que resistem a antibióticos.</p>
+        <h3>Uma dose forte ou várias fracas?</h3>
+        <p>Testei as duas, com a mesma quantidade total de veneno. Com pouco veneno, a dose única deixou mais resistência. Com mais veneno, foi o contrário: as doses fracas mataram menos e deixaram muito mais resistentes. Vale para este mundo inventado, não como conselho sobre remédios.</p>
         <h3>Experimente</h3>
         <ol>
           <li>Em "A cor mostra", escolha Resistência e deixe a placa encher.</li>
@@ -110,7 +113,7 @@ energia, idade                 dieta, resistência, secreção
           <li><b>diffuse</b> espalha comida e veneno.</li>
         </ol>
         <h3>Como sei que evolui</h3>
-        <p>Mudar não é evoluir. O experimento transplanta só os genomas para uma placa nova, sem memória e sem mutação, e põe dois grupos para competir. Em cinco sementes, os descendentes ficaram com 95% a 99,8% da placa contra os próprios ancestrais. Entre grupos iguais, o resultado ficou entre 44% e 61%.</p>
+        <p>Mudar não é evoluir. O experimento transplanta só os genomas para uma placa nova, sem memória e sem mutação, e põe dois grupos para competir. Em cinco sementes, placas com mutação ficaram com 96% a 99,9% contra placas em que a seleção só podia escolher entre os genomas sorteados no início. Entre grupos iguais, o resultado ficou entre 44% e 61%.</p>
         <h3>Limites</h3>
         <p>As regras foram ajustadas à mão e "espécie" aqui é uma faixa de genomas parecidos, não uma definição biológica. O número da placa repete o sorteio, mas outra GPU pode arredondar diferente.</p>
         <p><a href="https://github.com/HenriqueSchroeder/petri">Código, testes e experimentos no GitHub</a></p>

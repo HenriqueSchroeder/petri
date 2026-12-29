@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { record, type Sample } from '../src/chart';
+import { History } from '../src/chart';
 import { parseStats, STATS_WORDS } from '../src/stats';
 
 test('an empty dish reports zeros instead of NaN', () => {
@@ -13,12 +13,16 @@ test('species ignores groups below 0.2% of the population', () => {
   expect(parseStats(words)).toMatchObject({ species: 2, dominance: 0.9 });
 });
 
-test('history stays bounded and keeps the first and last samples', () => {
-  let history: Sample[] = [];
-  for (let step = 0; step < 5_000; step++) {
-    history = record(history, { ...parseStats(new Uint32Array(STATS_WORDS)), step });
-  }
-  expect(history.length).toBeLessThanOrEqual(600);
-  expect(history[0]?.step).toBe(0);
-  expect(history.at(-1)?.step).toBeGreaterThan(4_950);
+test('a long run keeps the same detail at the beginning and at the end', () => {
+  const history = new History();
+  const blank = parseStats(new Uint32Array(STATS_WORDS));
+  const last = 800_000;
+  for (let step = 0; step <= last; step += 100) history.add({ ...blank, step });
+  const steps = history.samples.map((sample) => sample.step);
+  expect(steps.length).toBeLessThan(600);
+  expect(steps[0]).toBe(0);
+  expect(last - (steps.at(-1) ?? 0)).toBeLessThan(last / 100);
+  const firstHalf = steps.filter((step) => step < last / 2).length;
+  expect(firstHalf / steps.length).toBeGreaterThan(0.4);
+  expect(firstHalf / steps.length).toBeLessThan(0.6);
 });

@@ -31,7 +31,7 @@ export function parseStats(words: Uint32Array): Stats {
     tolerance: word(2) / 1000 / perCell,
     wasteEaters: word(3) / perCell,
     maxGeneration: word(4),
-    meanGeneration: (word(5) * 16) / perCell,
+    meanGeneration: (word(5) * 4) / perCell,
     species,
     dominance: largest / perCell,
   };
