@@ -1,0 +1,53 @@
+import { mkdirSync, writeFileSync } from 'node:fs';
+import { expect, test } from 'vitest';
+import { Simulation } from '../src/simulation';
+import { testDevice } from '../tests/gpu';
+import { duel, poisonDish, sampleGenomes, SIZE } from './assay';
+
+const SEED = Number(process.env.SEED ?? 1);
+const CLEAN_STEPS = 2000;
+const TREATMENT_STEPS = 2000;
+const DUEL_STEPS = 600;
+const DOSE = 0.12;
+const DOSE_EVERY = 200;
+
+test(`evolution, seed ${SEED}`, async () => {
+  const device = await testDevice();
+  const timeline: { step: number; control: number; treated: number }[] = [];
+  const control = new Simulation(device, SIZE, SEED);
+  const treated = new Simulation(device, SIZE, SEED);
+  const ancestors = await sampleGenomes(control, 200, SEED);
+
+  for (let step = 0; step <= CLEAN_STEPS + TREATMENT_STEPS; step += DOSE_EVERY) {
+    timeline.push({
+      step,
+      control: (await control.measure()).tolerance,
+      treated: (await treated.measure()).tolerance,
+    });
+    if (step === CLEAN_STEPS + TREATMENT_STEPS) break;
+    if (step >= CLEAN_STEPS) poisonDish(treated, DOSE);
+    control.advance(DOSE_EVERY);
+    treated.advance(DOSE_EVERY);
+  }
+
+  const fromControl = await sampleGenomes(control, 200, SEED + 100);
+  const otherControl = await sampleGenomes(control, 200, SEED + 200);
+  const fromTreated = await sampleGenomes(treated, 200, SEED + 300);
+  const arena = new Simulation(device, SIZE, SEED);
+  const fight = (a: typeof ancestors, b: typeof ancestors, dose = 0) =>
+    duel(arena, { a, b, seed: SEED + 1000, steps: DUEL_STEPS, dose });
+
+  const result = {
+    seed: SEED,
+    descendantsVsAncestors: await fight(fromControl, ancestors),
+    sameVsSame: await fight(fromControl, otherControl),
+    treatedVsControlWithPoison: await fight(fromTreated, fromControl, 0.25),
+    treatedVsControlClean: await fight(fromTreated, fromControl),
+    timeline,
+  };
+  mkdirSync('experiments/results', { recursive: true });
+  writeFileSync(`experiments/results/seed-${SEED}.json`, `${JSON.stringify(result, null, 2)}\n`);
+  const { timeline: _, ...summary } = result;
+  console.log(summary, timeline.at(-1));
+  expect(result.descendantsVsAncestors).toBeGreaterThan(0.5);
+});
