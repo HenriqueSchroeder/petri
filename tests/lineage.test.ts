@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from 'vitest';
+import { random } from '../experiments/assay';
 import { CELL_BYTES, CELL_WORD, GENOME_BYTES, MARK } from '../src/layout';
 import { type Branch, Lineage } from '../src/lineage';
 import { Simulation } from '../src/simulation';
@@ -55,11 +56,41 @@ describe('the family tree', () => {
     expect(named(lineage, '1')).toBeUndefined();
   });
 
+  test('an older split found later becomes the parent of the branches that left after it', () => {
+    const lineage = new Lineage((founder) => founder);
+    lineage.record(100, marks(...repeat(100, seed(1))));
+    lineage.record(200, marks(...repeat(97, 0), ...repeat(3, 1))); // two lines, one still tiny
+    lineage.record(300, marks(...repeat(60, 0), ...repeat(37, 1), ...repeat(3, 97)));
+    expect(named(lineage, '1.1')).toMatchObject({ start: 100, parent: { name: '1' } });
+    lineage.record(400, marks(...repeat(20, 0), ...repeat(20, 60), ...repeat(60, 97))); // the tiny one took over
+    expect(named(lineage, '1.2')).toMatchObject({ start: 0, parent: { name: '1' } });
+    expect(named(lineage, '1.1')?.parent?.name).toBe('1.2');
+  });
+
   test('a species seeded in the middle of the run starts there', () => {
     const lineage = new Lineage((founder) => founder);
     lineage.record(100, marks(seed(1), null));
     lineage.record(200, marks(0, seed(7)));
     expect(named(lineage, '7')).toMatchObject({ start: 100, parent: null });
+  });
+
+  test('a species seeded across several censuses is one family', () => {
+    const lineage = new Lineage((founder) => founder);
+    lineage.record(100, marks(seed(7), null, null));
+    lineage.record(200, marks(0, seed(7), null));
+    lineage.record(300, marks(0, 1, seed(7)));
+    expect(lineage.branches.map(({ name, count }) => [name, count])).toEqual([['7', 3]]);
+  });
+
+  test('a branch never goes extinct while its own cells live', () => {
+    const lineage = new Lineage((founder) => founder);
+    lineage.record(100, marks(...repeat(100, seed(1))));
+    lineage.record(200, marks(...repeat(4, 0), ...repeat(96, 1))); // a tiny line and a large one
+    lineage.record(300, marks(...repeat(4, 0), ...repeat(56, 4), ...repeat(40, 5))); // the large one splits
+    lineage.record(400, marks(...repeat(4, 0), ...repeat(96, 60))); // and only its new branch survives
+    lineage.record(500, marks(...repeat(10, 0), ...repeat(90, 4))); // now the tiny one is notable
+    expect(named(lineage, '1')).toMatchObject({ end: null, count: 10 });
+    expect(named(lineage, '1.1')).toMatchObject({ end: null, count: 90 });
   });
 
   test('a dead dish ends every branch, and life can start again', () => {
@@ -98,17 +129,104 @@ describe('the family tree', () => {
   }, 60_000);
 });
 
+test('a branch descends from another exactly when the raw history says so', () => {
+  let compared = 0;
+  for (let run = 0; run < 12; run++) {
+    // A made-up world where a few random cells of each census father all the next ones.
+    const next = random(run);
+    const lineage = new Lineage((founder) => founder);
+    const history: Uint32Array[] = [];
+    for (let census = 1; census <= 60; census++) {
+      const fathers = Array.from({ length: 5 + Math.floor(next() * 60) }, () => Math.floor(next() * 200));
+      const marks = Uint32Array.from({ length: 200 }, (_, square) =>
+        census === 1 ? seed(1 + (square % 4)) : (fathers[Math.floor(next() * fathers.length)] ?? 0),
+      );
+      history.push(marks);
+      lineage.record(census * 100, marks);
+      compared += compareWithHistory(lineage, history);
+    }
+  }
+  expect(compared).toBeGreaterThan(10_000);
+});
+
+/** Follows the marks of every living cell back to the first census and checks each branch against them. */
+function compareWithHistory(lineage: Lineage, history: Uint32Array[]): number {
+  let compared = 0;
+  const paths = new Map<Branch, Set<number>[]>();
+  // Where the ancestors of a branch's living cells were at each census, straight from the marks.
+  for (const branch of lineage.branches.filter(({ end }) => end === null)) {
+    const path: Set<number>[] = [];
+    let squares = new Set(lineage.squaresOf(branch.id));
+    for (let k = history.length - 1; k >= 0; k--) {
+      path[k] = squares;
+      const above = [...squares].map((square) => history[k]?.[square] ?? MARK.dead);
+      squares = new Set(above.filter((mark) => (mark & MARK.fresh) === 0));
+    }
+    paths.set(branch, path);
+  }
+  for (const [branch, path] of paths) {
+    if (!branch.parent) continue;
+    const first = branch.start / 100; // the census after the split
+    expect(path[first]?.size).toBe(1);
+    const [origin = -1] = path[first] ?? [];
+    for (const [other, line] of paths) {
+      let ancestor: Branch | null = other;
+      while (ancestor && ancestor !== branch) ancestor = ancestor.parent;
+      expect(line[first]?.has(origin)).toBe(ancestor === branch);
+      compared++;
+    }
+  }
+  return compared;
+}
+
+test('lighting a branch marks exactly the descendants of its cells', async () => {
+  const sim = new Simulation(device, SIZE, 7);
+  const lineage = new Lineage((founder) => founder);
+  sim.advance(200);
+  lineage.record(sim.step, await sim.census());
+  const largest = lineage.branches.sort((a, b) => b.count - a.count)[0];
+  const squares = lineage.squaresOf(largest?.id ?? 0);
+  sim.light(squares);
+  sim.advance(40);
+  const lit = new Uint32Array(await sim.read(sim.genomes, SIZE * SIZE * GENOME_BYTES));
+  const ancestors = await sim.census();
+  const chosen = new Set(squares);
+  let [inside, outside] = [0, 0];
+  for (const [square, ancestor] of ancestors.entries()) {
+    if (ancestor === MARK.dead) continue;
+    expect(((lit[square] ?? 0) & MARK.lit) !== 0).toBe(chosen.has(ancestor));
+    if (chosen.has(ancestor)) inside++;
+    else outside++;
+  }
+  expect(Math.min(inside, outside)).toBeGreaterThan(100);
+});
+
 test('a crowded tree drops the smallest living branches and keeps the extinct ones', () => {
   const branch = (id: number, count: number, end: number | null = null): Branch => ({
     ...{ id, name: String(id), family: id, parent: null, start: 0, peak: 0.1 },
     ...{ count, end },
   });
   const all = [branch(1, 0, 300), ...Array.from({ length: 20 }, (_, i) => branch(i + 2, i + 1))];
-  const shown = visible(all).map(({ id }) => id);
+  const shown = visible(all).map((row) => row.branch.id);
   expect(shown).toHaveLength(12);
   expect(shown[0]).toBe(1);
   expect(shown).toContain(21);
   expect(shown).not.toContain(2);
+  expect(visible(all, 2).map((row) => row.branch.id)).toContain(2); // the one lit on the dish stays
+
+  // A chain of extinct forks, each with one small child, must not hide a large branch at its end.
+  const chain: Branch[] = [];
+  let fork: Branch | null = null;
+  for (let i = 0; i < 14; i++) {
+    const next: Branch = { ...branch(100 + i, 0, 300), parent: fork, start: i };
+    chain.push(next, { ...branch(200 + i, 1 + i), parent: next, start: i });
+    fork = next;
+  }
+  chain.push({ ...branch(300, 900), parent: fork, start: 14 });
+  const rows = visible(chain);
+  expect(rows.length).toBeLessThanOrEqual(12);
+  expect(rows.some((row) => row.branch.id === 300)).toBe(true);
+  for (const { parent } of rows) if (parent) expect(rows).toContain(parent);
 });
 
 test('marking ancestors changes nothing in the world', async () => {

@@ -16,7 +16,7 @@ export type Branch = {
   peak: number;
 };
 
-/** The ancestors, at one census, of the cells alive now. */
+/** The ancestors, at one census, of the cells alive now, and the cells that branches left from. */
 type Level = { step: number; parent: Int32Array; branch: Int32Array };
 
 /**
@@ -28,6 +28,9 @@ export class Lineage {
   /** Position in the last level of the cell that was in each square at the last census, or -1. */
   private nodeAt = new Int32Array();
   private readonly all = new Map<number, Branch>();
+  /** The cell each branch left from. Its label tells the parent, even after older splits rename that cell. */
+  private readonly origins = new Map<Branch, { level: Level; node: number }>();
+  private readonly families = new Map<number, Branch>();
   private readonly splits = new Map<number, number>();
   private nextId = 1;
   living = 0;
@@ -66,8 +69,7 @@ export class Lineage {
         ancestor = seeded.get(founder) ?? -1;
         if (ancestor < 0) {
           ancestor = before.parent.length + seededBranches.length;
-          const family = this.familyNumber(founder);
-          seededBranches.push(this.add({ name: String(family), family, parent: null, start: before.step }).id);
+          seededBranches.push(this.familyOf(founder, before.step).id);
           seeded.set(founder, ancestor);
         }
       } else ancestor = this.nodeAt[mark & MARK.value] ?? -1;
@@ -91,6 +93,21 @@ export class Lineage {
     if (this.levels.length > MAX_LEVELS) this.thin();
   }
 
+  /** A long stroke can seed one species across several censuses. */
+  private familyOf(founder: number, start: number): Branch {
+    const known = this.families.get(founder);
+    if (known && known.end === null && this.all.has(known.id)) return known;
+    const family = this.familyNumber(founder);
+    const branch = this.add({ name: String(family), family, parent: null, start });
+    this.families.set(founder, branch);
+    return branch;
+  }
+
+  private forget(branch: Branch) {
+    this.all.delete(branch.id);
+    this.origins.delete(branch);
+  }
+
   private add(branch: Pick<Branch, 'name' | 'family' | 'parent' | 'start'>): Branch {
     const added = { ...branch, id: this.nextId++, end: null, count: 0, peak: 0 };
     this.all.set(added.id, added);
@@ -102,6 +119,7 @@ export class Lineage {
    * about a million ancestors in a large dish, hence the plain loops here and in `split`.
    */
   private forgetChildless() {
+    const allOrigins = [...this.origins.values()];
     for (let l = this.levels.length - 1; l > 0; l--) {
       const [level, before] = [this.levels[l], this.levels[l - 1]];
       if (!level || !before) return;
@@ -112,16 +130,19 @@ export class Lineage {
         const ancestor = parent[node] as number;
         if (ancestor >= 0) moved[ancestor] = 1;
       }
-      let kept = 0;
+      const origins = allOrigins.filter(({ level }) => level === before);
+      for (const { node } of origins) moved[node] = 1;
+      let count = 0;
       for (let node = 0; node < total; node++) {
         if (moved[node] === 0) continue;
-        before.parent[kept] = before.parent[node] as number;
-        before.branch[kept] = before.branch[node] as number;
-        moved[node] = kept++;
+        before.parent[count] = before.parent[node] as number;
+        before.branch[count] = before.branch[node] as number;
+        moved[node] = count++;
       }
-      if (kept === total) return;
-      before.parent = before.parent.slice(0, kept);
-      before.branch = before.branch.slice(0, kept);
+      if (count === total) continue;
+      before.parent = before.parent.slice(0, count);
+      before.branch = before.branch.slice(0, count);
+      for (const origin of origins) origin.node = moved[origin.node] as number;
       for (let node = 0; node < parent.length; node++) {
         const ancestor = parent[node] as number;
         if (ancestor >= 0) parent[node] = moved[ancestor] as number;
@@ -129,16 +150,17 @@ export class Lineage {
     }
   }
 
-  /** How many living cells descend from each ancestor. */
+  /** How many living cells descend from each ancestor without having left its branch. */
   private weigh(): Uint32Array[] {
     const weights = this.levels.map(({ parent }) => new Uint32Array(parent.length));
     weights.at(-1)?.fill(1);
     for (let l = this.levels.length - 1; l > 0; l--) {
-      const [level, below, above] = [this.levels[l], weights[l], weights[l - 1]];
-      if (!level || !below || !above) continue;
+      const [level, before, below, above] = [this.levels[l], this.levels[l - 1], weights[l], weights[l - 1]];
+      if (!level || !before || !below || !above) continue;
       for (let node = 0; node < below.length; node++) {
         const ancestor = level.parent[node] as number;
-        if (ancestor >= 0) above[ancestor] = (above[ancestor] as number) + (below[node] as number);
+        if (ancestor < 0 || level.branch[node] !== before.branch[ancestor]) continue;
+        above[ancestor] = (above[ancestor] as number) + (below[node] as number);
       }
     }
     return weights;
@@ -161,18 +183,26 @@ export class Lineage {
       }
       for (const nodes of siblings.values()) {
         nodes.sort((a, b) => (weights[l]?.[b] ?? 0) - (weights[l]?.[a] ?? 0));
-        for (const node of nodes.slice(1)) this.bud(l, node, before.step);
+        for (const node of nodes.slice(1)) this.bud(l, node, before);
       }
+    }
+    this.findParents();
+  }
+
+  private findParents() {
+    for (const [branch, { level, node }] of this.origins) {
+      branch.parent = this.all.get(level.branch[node] ?? 0) ?? null;
     }
   }
 
-  private bud(from: number, node: number, start: number) {
+  private bud(from: number, node: number, before: Level) {
     const parent = this.all.get(this.levels[from]?.branch[node] ?? 0);
     if (!parent) return;
     const order = (this.splits.get(parent.family) ?? 0) + 1;
     this.splits.set(parent.family, order);
     const { family } = parent;
-    const branch = this.add({ name: `${family}.${order}`, family, parent, start });
+    const branch = this.add({ name: `${family}.${order}`, family, parent, start: before.step });
+    this.origins.set(branch, { level: before, node: this.levels[from]?.parent[node] ?? 0 });
     let members = new Uint8Array(this.levels[from]?.parent.length ?? 0);
     members[node] = 1;
     for (const { parent: ancestors, branch: labels } of this.levels.slice(from)) {
@@ -211,26 +241,32 @@ export class Lineage {
       const tips = extinct();
       const forgotten = tips.find(({ peak }) => peak < NOTABLE) ?? tips[EXTINCT_KEPT];
       if (forgotten) {
-        this.all.delete(forgotten.id);
+        this.forget(forgotten);
         continue;
       }
       const link = this.branches.find((branch) => branch.end !== null && childrenOf(branch).length === 1);
       const heir = link && childrenOf(link)[0];
       if (!link || !heir) return;
       heir.start = link.start;
+      const origin = this.origins.get(link);
+      if (origin) this.origins.set(heir, origin);
+      else this.origins.delete(heir);
       heir.parent = link.parent;
-      this.all.delete(link.id);
+      this.forget(link);
       for (const level of this.levels) level.branch = level.branch.map((id) => (id === link.id ? heir.id : id));
     }
   }
 
   /** Drops every other census of the older half. */
   private thin() {
+    const origins = new Set([...this.origins.values()].map(({ level }) => level));
     for (let l = Math.floor(this.levels.length / 4) * 2 - 1; l > 0; l -= 2) {
       const [skipped, after] = [this.levels[l], this.levels[l + 1]];
       if (!skipped || !after) continue;
       // Families seeded right after the skipped census have no ancestor to jump to, so that census stays.
       if (skipped.parent.includes(-1)) continue;
+      // The same for a cell that a branch left from.
+      if (origins.has(skipped)) continue;
       after.parent = after.parent.map((parent) => (parent < 0 ? -1 : (skipped.parent[parent] ?? -1)));
       this.levels.splice(l, 1);
     }

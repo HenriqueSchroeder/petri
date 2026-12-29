@@ -426,7 +426,7 @@ i.pull {
   font-size: 13.5px;
   font-variant-numeric: tabular-nums;
 }
-#tree-rows button:enabled:hover {
+#tree-rows button:not([aria-disabled="true"]):hover {
   background: var(--control);
 }
 #tree-rows button[aria-pressed="true"] {
@@ -434,7 +434,7 @@ i.pull {
   color: var(--text);
   font-weight: 600;
 }
-#tree-rows button:disabled {
+#tree-rows button[aria-disabled="true"] {
   color: var(--quiet);
   cursor: default;
 }

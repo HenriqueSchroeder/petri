@@ -144,7 +144,7 @@ energia, idade                 dieta, resistência, secreção
         <p>A placa padrão tem 384 × 384 posições, com cerca de 110 mil redes rodando ao mesmo tempo.</p>
         <p>Em "Examinar uma célula", a página lê esse genoma da GPU e refaz a conta em TypeScript, para responder o que a célula faria em outra situação. Um teste compara essa conta com a do shader.</p>
         <h3>Árvore genealógica sem registrar nascimentos</h3>
-        <p>A cada 100 passos, cada célula recebe uma marca que as filhas herdam. No censo seguinte, a marca diz qual era a antepassada de cada célula viva. O parentesco é exato; o momento de cada separação é aproximado, entre dois censos. Só vira ramo quem chega a 5% das células vivas. Nenhuma regra lê a marca, e um teste confere que a placa fica idêntica com e sem ela.</p>
+        <p>A cada 100 passos, cada célula recebe uma marca que as filhas herdam. No censo seguinte, a marca diz qual era a antepassada de cada célula viva. O parentesco é exato; o momento de cada separação é aproximado, entre dois censos. Cada família tem o seu ramo, e uma linhagem se separa dela quando chega a 5% das células vivas. Nenhuma regra lê a marca, e um teste confere que a placa fica idêntica com e sem ela.</p>
         <h3>Um passo, cinco compute shaders</h3>
         <ol>
           <li><b>think</b> roda a rede, cobra os custos e escolhe um alvo vizinho.</li>

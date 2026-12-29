@@ -9,23 +9,42 @@ const ROW = 26; // px, the same as in the style sheet
 const LABELS = 128; // px kept for names and shares
 const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 0 });
 
+export type Row = { branch: Branch; start: number; parent: Row | null };
+
 /** Parents come before their children, and the latest child comes first so lines do not cross. */
-export function inOrder(branches: Branch[], parent: Branch | null = null): Branch[] {
-  return branches
-    .filter((branch) => branch.parent === parent)
-    .sort((a, b) => (parent ? b.start - a.start : a.family - b.family) || a.id - b.id)
-    .flatMap((branch) => [branch, ...inOrder(branches, branch)]);
+function inOrder(rows: Row[], parent: Row | null = null): Row[] {
+  return rows
+    .filter((row) => row.parent === parent)
+    .sort((a, b) => (parent ? b.start - a.start : a.branch.family - b.branch.family) || a.branch.id - b.branch.id)
+    .flatMap((row) => [row, ...inOrder(rows, row)]);
 }
 
-/** Leaves out the smallest living branches that nobody descends from. */
-export function visible(all: Branch[]): Branch[] {
-  const shown = new Set(all);
-  const leaves = () =>
-    [...shown].filter((branch) => branch.end === null && ![...shown].some(({ parent }) => parent === branch));
+/** Hides the smallest living branches when there are too many, and the extinct ones that then connect nothing. */
+export function visible(all: Branch[], selected: number | null = null): Row[] {
+  const made = new Map<Branch, Row>();
+  const rowOf = (branch: Branch): Row => {
+    const known = made.get(branch);
+    if (known) return known;
+    const row = { branch, start: branch.start, parent: branch.parent && rowOf(branch.parent) };
+    made.set(branch, row);
+    return row;
+  };
+  const shown = new Set(all.map(rowOf));
+  const childrenOf = (row: Row) => [...shown].filter(({ parent }) => parent === row);
+  const forks = [...shown].filter((row) => row.branch.end !== null && childrenOf(row).length > 0);
   while (shown.size > MAX_ROWS) {
-    const smallest = leaves().sort((a, b) => a.count - b.count)[0];
+    const smallest = [...shown]
+      .filter((row) => row.branch.end === null && row.branch.id !== selected && childrenOf(row).length === 0)
+      .sort((a, b) => a.branch.count - b.branch.count)[0];
     if (!smallest) break;
     shown.delete(smallest);
+    // Children come after their parents, so going backwards settles a whole chain of forks at once.
+    for (const fork of forks.toReversed()) {
+      const [heir, ...others] = shown.has(fork) ? childrenOf(fork) : [];
+      if (others.length > 0 || !shown.has(fork)) continue;
+      if (heir) Object.assign(heir, { start: fork.start, parent: fork.parent });
+      shown.delete(fork);
+    }
   }
   return inOrder([...shown]);
 }
@@ -35,7 +54,8 @@ export class FamilyTree {
   private lineage: Lineage;
   private counted = 0;
   private counting = false;
-  private rows: Branch[] = [];
+  private rows: Row[] = [];
+  private readonly items = new Map<number, HTMLLIElement>();
   private selected: number | null = null;
 
   constructor(
@@ -72,6 +92,7 @@ export class FamilyTree {
       const { step } = sim;
       const marks = await sim.census();
       if (lineage !== this.lineage) return; // another dish began meanwhile
+      this.counting = false;
       lineage.record(step, marks);
       this.counted = step;
       if (!lineage.branches.some(({ id, end }) => id === this.selected && end === null)) this.selected = null;
@@ -90,13 +111,15 @@ export class FamilyTree {
   }
 
   private light() {
-    if (this.selected !== null) this.sim.light(this.lineage.squaresOf(this.selected));
+    // While a census is being read, the marks already refer to it but the lineage does not. `update` lights then.
+    if (this.selected !== null && !this.counting) this.sim.light(this.lineage.squaresOf(this.selected));
   }
 
   private show() {
     const { living, branches } = this.lineage;
-    this.rows = visible(branches);
-    const hidden = branches.filter((branch) => !this.rows.includes(branch));
+    this.rows = visible(branches, this.selected);
+    const shown = new Set(this.rows.map(({ branch }) => branch));
+    const hidden = branches.filter((branch) => !shown.has(branch));
     const rest = hidden.reduce((sum, { count }) => sum + count, 0) / Math.max(living, 1);
     element('tree-note').textContent =
       this.counted === 0
@@ -104,33 +127,48 @@ export class FamilyTree {
         : `Clique em um ramo para acender na placa.${rest > 0 ? ` Ramos menores, fora da árvore: ${percent.format(rest)}.` : ''}`;
 
     const list = element('tree-rows');
-    const buttons = [...list.querySelectorAll('button')];
-    while (buttons.length > this.rows.length) buttons.pop()?.parentElement?.remove();
-    while (buttons.length < this.rows.length) {
-      const button = document.createElement('button');
-      button.type = 'button';
-      button.append(document.createElement('span'), document.createElement('span'));
-      const item = document.createElement('li');
-      item.append(button);
-      list.append(item);
-      buttons.push(button);
+    const focused = document.activeElement;
+    for (const [id, item] of this.items) {
+      if ([...shown].some((branch) => branch.id === id)) continue;
+      item.remove();
+      this.items.delete(id);
     }
-    for (const [i, branch] of this.rows.entries()) {
-      const button = buttons[i];
-      if (!button) continue;
-      const [name, share] = button.children;
-      const extinct = branch.end !== null;
-      const portion = branch.count / Math.max(living, 1);
-      if (name) name.textContent = branch.parent ? branch.name : `Família ${branch.name}`;
-      if (share) share.textContent = extinct ? 'sumiu' : portion < 0.01 ? '<1%' : percent.format(portion);
-      const pressed = branch.id === this.selected;
-      button.disabled = extinct;
-      button.setAttribute('aria-pressed', String(pressed));
-      const from = branch.parent ? `Ramo ${branch.name}, saiu do ${branch.parent.name}` : `Família ${branch.name}`;
-      button.setAttribute('aria-label', `${from}, ${share?.textContent}`);
-      button.onclick = () => this.select(pressed ? null : branch.id);
+    for (const [i, row] of this.rows.entries()) {
+      const item = this.items.get(row.branch.id) ?? this.addItem(row.branch.id);
+      if (list.children[i] !== item) list.insertBefore(item, list.children[i] ?? null);
+      this.label(item, row, living);
     }
+    // Moving a row makes the browser drop its focus.
+    if (focused instanceof HTMLElement && list.contains(focused)) focused.focus({ preventScroll: true });
     this.drawLines();
+  }
+
+  /** Each branch keeps its own button, so a census never changes what is under the pointer or the focus. */
+  private addItem(id: number): HTMLLIElement {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.append(document.createElement('span'), document.createElement('span'));
+    button.onclick = () => {
+      if (button.getAttribute('aria-disabled') === 'true') return;
+      this.select(this.selected === id ? null : id);
+    };
+    const item = document.createElement('li');
+    item.append(button);
+    this.items.set(id, item);
+    return item;
+  }
+
+  private label(item: HTMLLIElement, { branch, parent }: Row, living: number) {
+    const button = item.firstElementChild;
+    const [name, share] = button?.children ?? [];
+    if (!button || !name || !share) return;
+    const portion = branch.count / Math.max(living, 1);
+    name.textContent = branch.name.includes('.') ? branch.name : `Família ${branch.name}`;
+    share.textContent = branch.end !== null ? 'sumiu' : portion < 0.01 ? '<1%' : percent.format(portion);
+    button.setAttribute('aria-disabled', String(branch.end !== null));
+    button.setAttribute('aria-pressed', String(branch.id === this.selected));
+    const origin = parent ? `, saiu do ramo ${parent.branch.name}` : '';
+    button.setAttribute('aria-label', `${name.textContent}${origin}, ${share.textContent}`);
   }
 
   private drawLines() {
@@ -145,26 +183,26 @@ export class FamilyTree {
     const style = getComputedStyle(canvas);
     const color = (name: string) => style.getPropertyValue(name);
     const x = (step: number) => 2 + (step / this.counted) * (width - LABELS - 4);
-    const row = new Map(this.rows.map((branch, i) => [branch, i * ROW + ROW / 2]));
+    const row = new Map(this.rows.map((line, i) => [line, i * ROW + ROW / 2]));
 
     g.fillStyle = color('--poison');
     for (const dose of this.doses()) if (dose <= this.counted) g.fillRect(x(dose), 0, 1.5, height);
-    for (const [branch, y] of row) {
+    for (const [{ branch, start, parent }, y] of row) {
       const extinct = branch.end !== null;
       const lit = branch.id === this.selected;
       g.strokeStyle = color(extinct || (this.selected !== null && !lit) ? '--faint' : '--text');
       g.lineWidth = 1;
-      const from = branch.parent && row.get(branch.parent);
+      const from = parent && row.get(parent);
       if (from) {
         g.beginPath();
-        g.moveTo(x(branch.start), from);
-        g.lineTo(x(branch.start), y);
+        g.moveTo(x(start), from);
+        g.lineTo(x(start), y);
         g.stroke();
       }
       g.lineWidth = extinct ? 1.5 : 1.5 + 9 * Math.sqrt(branch.count / Math.max(this.lineage.living, 1));
       const end = x(branch.end ?? this.counted);
       g.beginPath();
-      g.moveTo(x(branch.start), y);
+      g.moveTo(x(start), y);
       g.lineTo(end, y);
       g.stroke();
       if (!extinct) continue;

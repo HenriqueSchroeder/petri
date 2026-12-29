@@ -185,7 +185,7 @@ test('closing the panel lets the dish run again', async ({ page }) => {
 
 test('the family tree lights a branch on the dish and starts over with a new dish', async ({ page }) => {
   const problems = await open(page);
-  const rows = page.locator('#tree-rows button:enabled');
+  const rows = page.locator('#tree-rows button:not([aria-disabled="true"])');
   await page.getByRole('button', { name: 'Rápida' }).click();
   await expect.poll(() => value(page, 'step')).toBeGreaterThan(220);
   await page.getByRole('button', { name: 'Pausa' }).click();

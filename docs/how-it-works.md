@@ -70,12 +70,13 @@ reads the marks and gives each living cell a new one. The old mark says which
 cell of the previous census was its ancestor. `src/lineage.ts` links the
 censuses, drops ancestors with no living descendant, and finds the branches.
 
-- A cell's descendants become a branch when two or more lines from the same
+- Every founder starts a branch. Inside it, a cell's descendants become another when two or more lines from the same
   ancestor each reach 5% of the living cells. The largest keeps the old name.
 - Kinship is exact. The moment of a split or an extinction is only known to
   lie between two censuses, and older censuses get sparser in long runs.
-- The tree shows up to 12 rows: the last 3 extinct branches that once held 5%, and the
-  largest living ones. An extinct branch with a single heir is merged with it.
+- The tree aims at 12 rows: the last 3 extinct branches that once held 5%, the
+  largest living ones, and the extinct ones that connect them. An extinct branch
+  with a single heir is merged with it.
 - The marks sit after the genomes in the same buffer. No rule reads them, and
   `tests/lineage.test.ts` checks that a marked dish and an unmarked one stay
   identical, byte for byte.
