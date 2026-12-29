@@ -2,7 +2,7 @@ import { beforeAll, expect, test } from 'vitest';
 import { decodeCell, think } from '../src/brain';
 import { Families } from '../src/families';
 import { CELL_BYTES, CELL_WORD } from '../src/layout';
-import { Renderer } from '../src/renderer';
+import { type Overlay, Renderer } from '../src/renderer';
 import { Simulation } from '../src/simulation';
 import { verdict } from '../src/xray';
 import { testDevice } from './gpu';
@@ -85,7 +85,7 @@ test('the verdict tells protection, reaction and weakness apart', () => {
   expect(verdict(0.59, 0.61)).toContain('com ou sem veneno');
 });
 
-test('lighting a family keeps its color and turns the others gray', async () => {
+test('lighting a family or a branch keeps its color and turns the others gray', async () => {
   const sim = new Simulation(device, SIZE, 1);
   sim.clear(1);
   const [left, right] = [64 * SIZE + 40, 64 * SIZE + 88];
@@ -99,14 +99,14 @@ test('lighting a family keeps its color and turns the others gray', async () => 
   }
   const renderer = new Renderer(sim, 'rgba8unorm');
   const pixels = 512;
-  const colorfulness = async (family?: number) => {
+  const colorfulness = async (lit?: Overlay['lit']) => {
     const usage = GPUTextureUsage.RENDER_ATTACHMENT | GPUTextureUsage.COPY_SRC;
     const texture = device.createTexture({ size: [pixels, pixels], format: 'rgba8unorm', usage });
     const copy = device.createBuffer({
       size: pixels * pixels * 4,
       usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
     });
-    renderer.draw(texture, { x: SIZE / 2, y: SIZE / 2, scale: pixels / SIZE }, 0, { family });
+    renderer.draw(texture, { x: SIZE / 2, y: SIZE / 2, scale: pixels / SIZE }, 0, { lit });
     const encoder = device.createCommandEncoder();
     encoder.copyTextureToBuffer({ texture }, { buffer: copy, bytesPerRow: pixels * 4 }, [pixels, pixels]);
     device.queue.submit([encoder.finish()]);
@@ -120,7 +120,13 @@ test('lighting a family keeps its color and turns the others gray', async () => 
   };
   const [bothLeft = 0, bothRight = 0] = await colorfulness();
   expect(Math.min(bothLeft, bothRight)).toBeGreaterThan(60);
-  const [litLeft = 0, litRight = 0] = await colorfulness(5);
+  const [litLeft = 0, litRight = 0] = await colorfulness({ family: 5 });
   expect(litLeft).toBe(bothLeft);
   expect(litRight).toBeLessThan(25);
+
+  await sim.census();
+  sim.light([right]);
+  const [markedLeft = 0, markedRight = 0] = await colorfulness('marked');
+  expect(markedLeft).toBeLessThan(25);
+  expect(markedRight).toBe(bothRight);
 });

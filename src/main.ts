@@ -6,6 +6,7 @@ import { Metrics } from './metrics';
 import { parseOptions, randomSeed, withSeed } from './options';
 import { Renderer } from './renderer';
 import { type Brush, Simulation } from './simulation';
+import { FamilyTree } from './tree';
 import { Xray } from './xray';
 
 type Tool = Brush | 'examine';
@@ -121,9 +122,19 @@ async function start() {
     if (value > 0) resumeSpeed = value;
     speed = value;
   });
-  const xray = new Xray(sim, new Families(size, sim.seed), () => {
-    if (pausedToExamine) setSpeed(resumeSpeed);
+  const families = new Families(size, sim.seed);
+  const xray = new Xray(sim, families, {
+    close: () => {
+      if (pausedToExamine) setSpeed(resumeSpeed);
+    },
+    lightFamily: () => tree.unselect(),
   });
+  const tree = new FamilyTree(
+    sim,
+    families,
+    () => metrics.marks,
+    () => xray.dimFamily(),
+  );
   const mutation = element<HTMLInputElement>('mutation');
   mutation.value = String(sim.settings.mutationRate);
   mutation.oninput = () => {
@@ -139,7 +150,9 @@ async function start() {
   const restart = (seed: number) => {
     sim.reset(seed);
     metrics.clear();
-    xray.reset(new Families(size, seed));
+    const families = new Families(size, seed);
+    xray.reset(families);
+    tree.reset(families);
     camera.reset();
     dish++;
     showSeed();
@@ -192,12 +205,13 @@ async function start() {
       if (strokes.length > 0 && tool === 'toxin') metrics.markStroke(sim.step);
     }
     if (speed > 0) sim.advance(speed);
+    tree.update().catch(crash);
     const scale = camera.scale(canvas);
     const { position, family } = xray;
     renderer.draw(context.getCurrentTexture(), { x: camera.x, y: camera.y, scale }, view, {
       cursor: input.cursor ? { ...input.cursor, radius: cursorRadius() } : undefined,
       marker: position ? { ...position, radius: Math.max(0.75, (7 * devicePixelRatio) / scale) } : undefined,
-      family,
+      lit: tree.lit ? 'marked' : family === undefined ? undefined : { family },
     });
     if (now - lastMeasure > MEASURE_EVERY_MS) {
       lastMeasure = now;

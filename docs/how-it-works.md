@@ -62,6 +62,26 @@ change the inputs or the layers in one place, it fails until you change both.
 A family is every descendant of one founder. Families keep one number per dish,
 but not one color, because each mutation shifts the color a little.
 
+## The family tree
+
+Logging millions of births would cost more than the simulation. Instead, each
+cell carries a mark that its children inherit, and every 100 steps a census
+reads the marks and gives each living cell a new one. The old mark says which
+cell of the previous census was its ancestor. `src/lineage.ts` links the
+censuses, drops ancestors with no living descendant, and finds the branches.
+
+- Every founder starts a branch. Inside it, a cell's descendants become another when two or more lines from the same
+  ancestor each reach 5% of the living cells. The largest keeps the old name.
+- Kinship is exact. The moment of a split or an extinction is only known to
+  lie between two censuses. Runs longer than 96 censuses drop some of them
+  evenly, so a split found late may be off by a few percent of the run.
+- The tree aims at 12 rows: the last 3 extinct branches that once held 5%, the
+  largest living ones, and the extinct ones that connect them. An extinct branch
+  with a single heir is merged with it.
+- The marks sit after the genomes in the same buffer. No rule reads them, and
+  `tests/lineage.test.ts` checks that a marked dish and an unmarked one stay
+  identical, byte for byte.
+
 ## Changing the rules
 
 Costs and rates are plain numbers in `src/sim.wgsl`; mutation, light and poison

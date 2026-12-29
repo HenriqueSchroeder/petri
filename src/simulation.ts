@@ -1,9 +1,10 @@
 import { decodeCell, decodeGenome, type Probe } from './brain';
-import { CELL_BYTES, CELL_WORD, FIELD_BYTES, GENOME_BYTES } from './layout';
+import { CELL_BYTES, CELL_WORD, FIELD_BYTES, GENOME_BYTES, MARK } from './layout';
 import source from './sim.wgsl?raw';
 import { parseStats, STATS_WORDS, type Stats } from './stats';
 
 const PARAMS_BYTES = 48;
+const MARK_BYTES = 4;
 const PARAMS_STRIDE = 256;
 export const MAX_STEPS_PER_BATCH = 32;
 
@@ -14,7 +15,7 @@ const CLEAR_MODE = 6;
 const NO_TARGET = 8;
 
 const STEP_PASSES = ['think', 'resolve', 'commit', 'deliver', 'diffuse'] as const;
-type PassName = (typeof STEP_PASSES)[number] | 'paint' | 'measure';
+type PassName = (typeof STEP_PASSES)[number] | 'paint' | 'measure' | 'census' | 'light';
 
 export type Settings = {
   mutationRate: number;
@@ -46,12 +47,15 @@ const NEARBY: [number, number][] = [
 export class Simulation {
   readonly cells: GPUBuffer;
   readonly field: GPUBuffer;
+  /** Every genome, then one ancestry mark per cell. */
   readonly genomes: GPUBuffer;
   step = 0;
   settings = { ...DEFAULT_SETTINGS };
 
   private readonly params: GPUBuffer;
   private readonly stats: GPUBuffer;
+  /** Each step overwrites it, so between steps it can carry data to and from the page. */
+  private readonly scratch: GPUBuffer;
   private readonly bindGroup: GPUBindGroup;
   private readonly pipelines: Record<PassName, GPUComputePipeline>;
 
@@ -72,7 +76,8 @@ export class Simulation {
     });
     this.cells = storage(count * CELL_BYTES);
     this.field = storage(count * FIELD_BYTES);
-    this.genomes = storage(count * GENOME_BYTES);
+    this.genomes = storage(count * (GENOME_BYTES + MARK_BYTES));
+    this.scratch = storage(count * 4);
     this.stats = storage(STATS_WORDS * 4);
     const buffers = [
       this.cells,
@@ -80,8 +85,8 @@ export class Simulation {
       this.field,
       storage(count * FIELD_BYTES),
       this.genomes,
-      storage(count * GENOME_BYTES),
-      storage(count * 4),
+      storage(count * (GENOME_BYTES + MARK_BYTES)),
+      this.scratch,
       this.stats,
     ];
 
@@ -118,6 +123,8 @@ export class Simulation {
       diffuse: pipeline('diffuse'),
       paint: pipeline('paint'),
       measure: pipeline('measure'),
+      census: pipeline('census'),
+      light: pipeline('light'),
     };
     this.reset(seed);
   }
@@ -159,6 +166,8 @@ export class Simulation {
     words[CELL_WORD.founder] = founder;
     this.device.queue.writeBuffer(this.cells, index * CELL_BYTES, cell);
     this.device.queue.writeBuffer(this.genomes, index * GENOME_BYTES, genome);
+    const mark = new Uint32Array([MARK.fresh | (founder & MARK.value)]);
+    this.device.queue.writeBuffer(this.genomes, this.size ** 2 * GENOME_BYTES + index * MARK_BYTES, mark);
   }
 
   advance(steps: number) {
@@ -194,6 +203,20 @@ export class Simulation {
     pass.end();
     this.device.queue.submit([encoder.finish()]);
     return parseStats(new Uint32Array(await this.read(this.stats)));
+  }
+
+  /** Tells each cell's ancestor at the previous census, then starts counting from here. Changes no rule. */
+  async census(): Promise<Uint32Array> {
+    this.run('census');
+    return new Uint32Array(await this.read(this.scratch));
+  }
+
+  /** Lights the descendants of the cells that were in these squares at the last census. */
+  light(squares: number[]) {
+    const chosen = new Uint32Array(this.size ** 2);
+    for (const square of squares) chosen[square] = 1;
+    this.device.queue.writeBuffer(this.scratch, 0, chosen);
+    this.run('light');
   }
 
   /** Reads a cell and everything its network can sense. If the spot is empty, tries the squares around it. */
@@ -241,6 +264,15 @@ export class Simulation {
     const copy = staging.getMappedRange().slice(0);
     staging.destroy();
     return copy;
+  }
+
+  private run(name: PassName) {
+    this.writeParams(0, this.step);
+    const encoder = this.device.createCommandEncoder();
+    const pass = encoder.beginComputePass();
+    this.dispatch(pass, name, 0);
+    pass.end();
+    this.device.queue.submit([encoder.finish()]);
   }
 
   private runPaint(mode: number, x: number, y: number, radius: number, strength: number) {

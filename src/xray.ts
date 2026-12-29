@@ -39,7 +39,7 @@ export class Xray {
   constructor(
     private readonly sim: Simulation,
     private families: Families,
-    private readonly onClose: () => void,
+    private readonly on: { close: () => void; lightFamily: () => void },
   ) {
     element('xray-close').onclick = (event) => {
       this.close();
@@ -47,6 +47,7 @@ export class Xray {
     };
     element('xray-family').onclick = () => {
       this.litFamily = !this.litFamily;
+      if (this.litFamily) this.on.lightFamily();
       this.showFamilyButton();
     };
     this.panel.querySelector('details')?.addEventListener('toggle', () => this.drawBrain());
@@ -63,6 +64,11 @@ export class Xray {
     return this.litFamily ? this.probe?.cell.founder : undefined;
   }
 
+  dimFamily() {
+    this.litFamily = false;
+    this.showFamilyButton();
+  }
+
   reset(families: Families) {
     this.families = families;
     this.close();
@@ -72,11 +78,10 @@ export class Xray {
     this.request++;
     this.probe = null;
     this.alive = false;
-    this.litFamily = false;
-    this.showFamilyButton();
+    this.dimFamily();
     this.panel.hidden = true;
     element('readings').hidden = false;
-    this.onClose();
+    this.on.close();
   }
 
   async examine(x: number, y: number) {

@@ -39,6 +39,7 @@ Open the address Vite prints. The interface is in Portuguese:
 | Veneno, Açúcar, Raspar, Semear | Brushes: poison, sugar, scrape cells off, seed a new random species    |
 | Examinar uma célula            | Pause on one cell: its brain, what it would do in trouble, its family  |
 | Envenenar a placa inteira      | One dose of poison over the whole dish                                 |
+| Árvore das famílias            | Who descends from whom; click a branch to light it on the dish         |
 | Cor mostra                     | Color by species, poison resistance, diet or attack                    |
 | Taxa de mutação                | Mutation rate; at zero, evolution can only pick among existing genomes |
 | Wheel, right button, space     | Zoom, pan, pause                                                       |

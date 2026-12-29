@@ -11,3 +11,6 @@ export const CELL_WORD = {
   founder: 13,
   traits: 14,
 } as const;
+
+/** Each cell's mark: its ancestor's square at the last census, or its founder if it was seeded after it. */
+export const MARK = { dead: 0xffffffff, fresh: 0x80000000, lit: 0x40000000, value: 0x3fffffff } as const;

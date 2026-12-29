@@ -9,6 +9,7 @@
   --control: #20242b;
   --text: #eceef0;
   --quiet: #a7adb6;
+  --faint: #666d78;
   --resistant: #e3c53c;
   --poison: #a86bd1;
   --push: #dfe3e8;
@@ -385,6 +386,57 @@ i.push {
 }
 i.pull {
   background: var(--pull);
+}
+
+#tree h2 {
+  font-size: 17px;
+}
+#tree-note {
+  margin-top: 4px;
+  color: var(--quiet);
+  font-size: 13.5px;
+}
+#branches {
+  position: relative;
+  margin-top: 10px;
+}
+#tree-lines {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#tree-rows {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+#tree-rows button {
+  display: grid;
+  grid-template-columns: 1fr 48px;
+  width: 100%;
+  height: 26px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 3px;
+  align-items: center;
+  background: none;
+  text-align: right;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+#tree-rows button:not([aria-disabled="true"]):hover {
+  background: var(--control);
+}
+#tree-rows button[aria-pressed="true"] {
+  background: var(--line);
+  color: var(--text);
+  font-weight: 600;
+}
+#tree-rows button[aria-disabled="true"] {
+  color: var(--quiet);
+  cursor: default;
 }
 
 dialog {

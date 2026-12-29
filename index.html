@@ -23,7 +23,7 @@
       </header>
       <div id="reading">
         <fieldset id="views" class="segments"><legend>A cor mostra</legend></fieldset>
-        <p data-view="0">Parentes próximos têm cores parecidas. Cada mutação muda um pouco a cor.</p>
+        <p data-view="0">Parentes próximos têm cores parecidas.</p>
         <p data-view="1" hidden><i class="weak"></i>Não resiste ao veneno <i class="resistant"></i>Resiste</p>
         <p data-view="2" hidden><i class="sugar"></i>Come açúcar <i class="waste"></i>Come restos</p>
         <p data-view="3" hidden>Cada cor é um tipo de ataque. Mais clara, mais forte.</p>
@@ -81,6 +81,12 @@
         <label>Tamanho do pincel<input id="radius" type="range" min="4" max="70" value="22" /></label>
       </section>
 
+      <section id="tree">
+        <h2>Árvore das famílias</h2>
+        <p id="tree-note">A árvore aparece quando a placa chegar ao passo 100.</p>
+        <div id="branches"><canvas id="tree-lines" aria-hidden="true"></canvas><ul id="tree-rows"></ul></div>
+      </section>
+
       <section>
         <p class="plate">Placa nº <span id="seed">–</span>, passo <span id="step">–</span></p>
         <div class="grid">
@@ -119,6 +125,8 @@
           <li>Envenene a placa inteira e observe o gráfico.</li>
           <li>Repita a mesma placa com o controle de erros na cópia no zero. O que muda?</li>
         </ol>
+        <h3>Quem é parente de quem</h3>
+        <p>A árvore das famílias mostra de onde vieram as células de agora. Cada linha é um ramo, que nasce de outro mais antigo e termina quando a última célula dele morre. Clique em um ramo para ver onde ele está na placa. Uma linha roxa marca o veneno: repare em quais ramos passam por ela.</p>
         <h3>O que isto não é</h3>
         <p>Não é uma bactéria de verdade nem serve para prever o efeito de um remédio. As regras foram inventadas para deixar a seleção natural visível.</p>
       </article>
@@ -135,6 +143,8 @@ energia, idade                 dieta, resistência, secreção
 = 162 pesos em uso, de 1 byte cada, num genoma de 168</pre>
         <p>A placa padrão tem 384 × 384 posições, com cerca de 110 mil redes rodando ao mesmo tempo.</p>
         <p>Em "Examinar uma célula", a página lê esse genoma da GPU e refaz a conta em TypeScript, para responder o que a célula faria em outra situação. Um teste compara essa conta com a do shader.</p>
+        <h3>Árvore genealógica sem registrar nascimentos</h3>
+        <p>A cada 100 passos, cada célula recebe uma marca que as filhas herdam. No censo seguinte, a marca diz qual era a antepassada de cada célula viva. O parentesco é exato; o momento de cada separação é aproximado, entre dois censos. Cada família tem o seu ramo, e uma linhagem se separa dela quando chega a 5% das células vivas. Nenhuma regra lê a marca, e um teste confere que a placa fica idêntica com e sem ela.</p>
         <h3>Um passo, cinco compute shaders</h3>
         <ol>
           <li><b>think</b> roda a rede, cobra os custos e escolhe um alvo vizinho.</li>

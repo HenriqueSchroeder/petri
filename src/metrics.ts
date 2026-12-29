@@ -7,7 +7,8 @@ const MIN_MARK_GAP = 50;
 
 export class Metrics {
   private history = new History();
-  private marks: number[] = [];
+  /** The steps when poison was poured. */
+  marks: number[] = [];
 
   constructor(private readonly capacity: number) {}
 
