@@ -58,17 +58,19 @@ function pick(pool: Genome[], index: number): Genome {
   return genome;
 }
 
-type Duel = { a: Genome[]; b: Genome[]; seed: number; steps: number; dose?: number };
+export const DUEL_STEP = 100;
+type Duel = { a: Genome[]; b: Genome[]; seed: number; steps: number; doseAt?: (step: number) => number };
 
 /** Colonies of A and B alternate in a fresh dish. Returns A's share of the survivors. */
-export async function duel(sim: Simulation, { a, b, seed, steps, dose = 0 }: Duel): Promise<number> {
+export async function duel(sim: Simulation, { a, b, seed, steps, doseAt = () => 0 }: Duel): Promise<number> {
   plant(sim, seed, (row, column, index) => {
     const isA = (row + column + seed) % 2 === 0;
     return { genome: pick(isA ? a : b, index), founder: isA ? 1 : 2 };
   });
-  for (let done = 0; done < steps; done += 100) {
+  for (let done = 0; done < steps; done += DUEL_STEP) {
+    const dose = doseAt(done);
     if (dose > 0) sim.flood(dose);
-    sim.advance(100);
+    sim.advance(DUEL_STEP);
   }
   const cells = new Uint32Array(await sim.read(sim.cells));
   const survivors = { a: 0, b: 0 };
@@ -87,4 +89,11 @@ export async function plantAlone(sim: Simulation, genomes: Genome[], seed: numbe
   sim.flood(0.05);
   sim.advance(30);
   return (await sim.measure()).tolerance;
+}
+
+/** Duels twice with the positions swapped, which cancels the luck of the layout. */
+export async function fairDuel(sim: Simulation, match: Duel): Promise<number> {
+  const first = await duel(sim, match);
+  const second = await duel(sim, { ...match, a: match.b, b: match.a });
+  return (first + 1 - second) / 2;
 }

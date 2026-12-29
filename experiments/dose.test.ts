@@ -2,7 +2,7 @@ import { mkdirSync, writeFileSync } from 'node:fs';
 import { expect, test } from 'vitest';
 import { Simulation } from '../src/simulation';
 import { testDevice } from '../tests/gpu';
-import { duel, type Genome, plantAlone, SIZE, sampleGenomes } from './assay';
+import { fairDuel, type Genome, plantAlone, SIZE, sampleGenomes } from './assay';
 import { constantDose, exposure } from './exposure';
 
 const SEED = Number(process.env.SEED ?? 1);
@@ -10,7 +10,8 @@ const CLEAN_STEPS = 2000;
 const TREATMENT_STEPS = 2000;
 const DOSE_EVERY = 50;
 const TOXIN_DECAY = 0.995;
-const PULSES = [0.6, 1.5, 3];
+const PULSES = [0.6, 1.5, 2.5];
+const MAX_POISON = 3; // the shader caps the poison level here
 const SAMPLE = 200;
 
 type Arm = { finalPopulation: number; lowestPopulation: number; species: number; inheritedResistance: number | null };
@@ -42,20 +43,26 @@ test(`one large dose or many small ones, seed ${SEED}`, async () => {
     return { arm: { finalPopulation: population, lowestPopulation, species, inheritedResistance }, genomes };
   };
 
+  const poison = new Float32Array(await origin.read(origin.field)).filter((_, i) => i % 4 === 2);
+  const background = poison.reduce((highest, level) => Math.max(highest, level), 0);
+  expect(background + Math.max(...PULSES)).toBeLessThanOrEqual(MAX_POISON);
+
   const control = (await grow(() => 0)).arm;
   const doses = [];
   for (const pulse of PULSES) {
     const small = constantDose(pulse, TOXIN_DECAY, TREATMENT_STEPS, DOSE_EVERY);
     const once = await grow((step) => (step === 0 ? pulse : 0));
     const spread = await grow(() => small);
-    let spreadShare: number | null = null;
-    if (once.genomes.length > 0 && spread.genomes.length > 0) {
-      // Each side plays both sets of positions, which cancels the luck of the layout.
-      const match = { seed: SEED + 1000, steps: 600, dose: 0.12 };
-      const first = await duel(arena, { ...match, a: spread.genomes, b: once.genomes });
-      const second = await duel(arena, { ...match, a: once.genomes, b: spread.genomes });
-      spreadShare = (first + 1 - second) / 2;
-    }
+    const share = async (doseAt: (step: number) => number) =>
+      once.genomes.length === 0 || spread.genomes.length === 0
+        ? null
+        : fairDuel(arena, { a: spread.genomes, b: once.genomes, seed: SEED + 1000, steps: 600, doseAt });
+    // Neither poison schedule is neutral, so the two sides meet under both, and with no poison.
+    const spreadShare = {
+      noPoison: await share(() => 0),
+      onePulse: await share((step) => (step === 0 ? 0.6 : 0)),
+      smallDoses: await share(() => 0.05),
+    };
     doses.push({
       pulse,
       small,

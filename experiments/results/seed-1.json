@@ -1,9 +1,15 @@
 {
   "seed": 1,
   "descendantsVsAncestors": 0.9578145443801966,
+  "withMutationVsWithout": 0.9630838774485183,
+  "withoutMutationVsAncestors": 0.7754180773571355,
   "sameVsSame": 0.47895312145523544,
   "treatedVsControlWithPoison": 0.8657069914798068,
   "treatedVsControlClean": 0.251942377841436,
+  "inheritedResistance": {
+    "control": 0.5578311800821123,
+    "treated": 0.9388330441342889
+  },
   "timeline": [
     {
       "step": 0,

@@ -1,0 +1,77 @@
+{
+  "seed": 3,
+  "control": {
+    "finalPopulation": 49813,
+    "lowestPopulation": 49805,
+    "species": 84,
+    "inheritedResistance": 0.020270517955332294
+  },
+  "doses": [
+    {
+      "pulse": 0.6,
+      "small": 0.016442448448307712,
+      "exposure": 119.99468696425811,
+      "once": {
+        "finalPopulation": 49819,
+        "lowestPopulation": 1417,
+        "species": 94,
+        "inheritedResistance": 0.20592696612081846
+      },
+      "spread": {
+        "finalPopulation": 47953,
+        "lowestPopulation": 47953,
+        "species": 78,
+        "inheritedResistance": 0.02536998020599188
+      },
+      "spreadShare": {
+        "noPoison": 0.5733381280226754,
+        "onePulse": 0.11989737511481896,
+        "smallDoses": 0.5260782436855788
+      }
+    },
+    {
+      "pulse": 1.5,
+      "small": 0.041106121120769286,
+      "exposure": 299.98671741064527,
+      "once": {
+        "finalPopulation": 49613,
+        "lowestPopulation": 317,
+        "species": 90,
+        "inheritedResistance": 0.3893716736894052
+      },
+      "spread": {
+        "finalPopulation": 41462,
+        "lowestPopulation": 37345,
+        "species": 83,
+        "inheritedResistance": 0.5567504731008381
+      },
+      "spreadShare": {
+        "noPoison": 0.4562759377613016,
+        "onePulse": 0.6001373335562111,
+        "smallDoses": 0.534360594954608
+      }
+    },
+    {
+      "pulse": 2.5,
+      "small": 0.06851020186794882,
+      "exposure": 499.9778623510755,
+      "once": {
+        "finalPopulation": 49416,
+        "lowestPopulation": 67,
+        "species": 91,
+        "inheritedResistance": 0.3598060316771534
+      },
+      "spread": {
+        "finalPopulation": 42944,
+        "lowestPopulation": 27658,
+        "species": 87,
+        "inheritedResistance": 0.8596850184199755
+      },
+      "spreadShare": {
+        "noPoison": 0.24532575823083774,
+        "onePulse": 0.5874192236352481,
+        "smallDoses": 0.46515966244854057
+      }
+    }
+  ]
+}
