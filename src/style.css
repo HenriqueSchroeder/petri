@@ -282,11 +282,12 @@ dd {
   color: var(--quiet);
   font-size: 13.5px;
 }
-#xray-status:empty {
-  display: none;
+#xray #xray-status:empty {
+  margin: 0;
 }
 #xray-body.dead {
-  opacity: 0.6;
+  border-left: 2px solid var(--quiet);
+  padding-left: 10px;
 }
 .bars {
   grid-template-columns: 1fr;

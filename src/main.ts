@@ -41,6 +41,13 @@ function stop(message: string, error?: unknown) {
   box.hidden = false;
 }
 
+/** Things the space key already presses. */
+const isPressable = (target: EventTarget | null): target is HTMLElement =>
+  target instanceof HTMLElement && target.closest('button, summary') !== null;
+
+const dishLabel = (tool: Tool) =>
+  `Placa de Petri. Setas movem o pincel, Enter ${tool === 'examine' ? 'examina a célula' : 'pinta'}, mais e menos aproximam.`;
+
 const LEVELS: ['simple' | 'technical', string][] = [
   ['simple', 'Para qualquer pessoa'],
   ['technical', 'Para quem é de TI'],
@@ -89,7 +96,6 @@ async function start() {
   const metrics = new Metrics((Math.PI / 4) * size * size);
   const camera = new Camera(size);
   const radius = element<HTMLInputElement>('radius');
-  const xray = new Xray(sim, new Families(size, sim.seed));
 
   let tool: Tool = 'toxin';
   const cursorRadius = () => (tool === 'examine' ? 2 : radius.valueAsNumber);
@@ -101,6 +107,7 @@ async function start() {
 
   choices('tools', TOOLS, tool, (value) => {
     tool = value;
+    canvas.setAttribute('aria-label', dishLabel(value));
   });
   choices('views', VIEWS, view, (value) => {
     view = value;
@@ -108,9 +115,14 @@ async function start() {
       legend.hidden = legend.dataset.view !== String(value);
     }
   });
+  let pausedToExamine = false;
   const setSpeed = choices('speeds', SPEEDS, speed, (value) => {
+    pausedToExamine = false;
     if (value > 0) resumeSpeed = value;
     speed = value;
+  });
+  const xray = new Xray(sim, new Families(size, sim.seed), () => {
+    if (pausedToExamine) setSpeed(resumeSpeed);
   });
   const mutation = element<HTMLInputElement>('mutation');
   mutation.value = String(sim.settings.mutationRate);
@@ -141,11 +153,10 @@ async function start() {
   };
   // A mouse click leaves the button focused, and the space key would press it again instead of pausing.
   addEventListener('click', (event) => {
-    if (event.detail > 0 && event.target instanceof HTMLButtonElement) event.target.blur();
+    if (event.detail > 0 && isPressable(event.target)) event.target.blur();
   });
   addEventListener('keydown', (event) => {
-    if (event.code !== 'Space' || event.target instanceof HTMLButtonElement || document.querySelector('dialog[open]'))
-      return;
+    if (event.code !== 'Space' || isPressable(event.target) || document.querySelector('dialog[open]')) return;
     event.preventDefault();
     setSpeed(speed === 0 ? resumeSpeed : 0);
   });
@@ -168,7 +179,11 @@ async function start() {
     if (tool === 'examine') {
       const point = strokes.at(-1);
       if (point) {
-        setSpeed(0); // cells live for a few seconds, too little to read about them
+        // Cells live for a few seconds, too little to read about them.
+        if (speed > 0) {
+          setSpeed(0);
+          pausedToExamine = true;
+        }
         await xray.examine(point.x, point.y);
       }
     } else {

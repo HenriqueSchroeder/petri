@@ -16,8 +16,6 @@ export type Cell = {
   age: number;
   generation: number;
   founder: number;
-  diet: number;
-  tolerance: number;
 };
 
 export type Place = { sugar: number; waste: number; poison: number };
@@ -43,8 +41,6 @@ export type Thought = {
   secretion: number;
 };
 
-const snorm8 = (word: number, byte: number) => Math.max(((word << (24 - byte * 8)) >> 24) / 127, -1);
-
 export function decodeCell(buffer: ArrayBuffer, index: number): Cell {
   const f32 = new Float32Array(buffer, index * CELL_BYTES, CELL_WORDS);
   const u32 = new Uint32Array(buffer, index * CELL_BYTES, CELL_WORDS);
@@ -57,8 +53,6 @@ export function decodeCell(buffer: ArrayBuffer, index: number): Cell {
     age: f32[CELL_WORD.age] ?? 0,
     generation: word('generation'),
     founder: word('founder'),
-    diet: snorm8(word('traits'), 0),
-    tolerance: snorm8(word('traits'), 1),
   };
 }
 

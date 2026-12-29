@@ -6,6 +6,7 @@ import type { Simulation } from './simulation';
 
 const POISON = 0.6; // the same as poisoning the whole dish
 const RESISTS = 0.6;
+const REACTION = 0.2; // a smaller change is not worth calling a reaction
 const MAX_ENERGY = 2;
 const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 0 });
 const number = new Intl.NumberFormat('pt-BR');
@@ -16,13 +17,14 @@ function dietName(diet: number): string {
   return 'Os dois';
 }
 
-function verdict(probe: Probe): string {
-  const resists = (poison: number) => think({ ...probe, place: { ...probe.place, poison } }).tolerance >= RESISTS;
-  const [calm, poisoned] = [resists(0), resists(POISON)];
-  if (calm && poisoned) return 'Resiste sempre, mesmo sem veneno por perto. Isso gasta energia o tempo todo.';
-  if (poisoned) return 'Só liga a resistência quando o veneno chega.';
-  if (calm) return 'Resiste sem veneno por perto, mas falha quando ele chega.';
-  return 'Não consegue se proteger bem do veneno.';
+/** What the cell would do in the next step, from its resistance without and with poison around. */
+export function verdict(calm: number, poisoned: number): string {
+  if (poisoned < RESISTS) {
+    if (calm >= RESISTS) return 'Está protegida, mas perderia a proteção se o veneno chegasse agora.';
+    return 'Se o veneno chegasse agora, ela não se protegeria bem.';
+  }
+  if (poisoned - calm > REACTION) return 'Reagiria ao veneno, ligando a resistência.';
+  return 'Está protegida agora, com ou sem veneno por perto.';
 }
 
 /** The panel about one cell. It follows the cell until it dies. */
@@ -30,14 +32,19 @@ export class Xray {
   private probe: Probe | null = null;
   private alive = false;
   private litFamily = false;
+  private shown = '';
   private request = 0;
   private readonly panel = element('xray');
 
   constructor(
     private readonly sim: Simulation,
     private families: Families,
+    private readonly onClose: () => void,
   ) {
-    element('xray-close').onclick = () => this.close();
+    element('xray-close').onclick = (event) => {
+      this.close();
+      if (event.detail === 0) element('dish').focus(); // pressed from the keyboard
+    };
     element('xray-family').onclick = () => {
       this.litFamily = !this.litFamily;
       this.showFamilyButton();
@@ -69,6 +76,7 @@ export class Xray {
     this.showFamilyButton();
     this.panel.hidden = true;
     element('readings').hidden = false;
+    this.onClose();
   }
 
   async examine(x: number, y: number) {
@@ -80,13 +88,20 @@ export class Xray {
     element('readings').hidden = true;
     if (wasHidden) this.panel.scrollIntoView({ block: 'nearest' });
     if (!probe) {
-      element('xray-status').textContent = 'Não há célula viva nesse ponto. Aproxime a placa e clique em uma.';
-      if (!this.probe) element('xray-body').hidden = true;
+      element('xray-status').textContent = this.probe
+        ? 'Não há célula viva nesse ponto. O painel ainda mostra a anterior.'
+        : 'Não há célula viva nesse ponto. Aproxime a placa e clique em uma.';
+      element('xray-body').hidden = !this.probe;
       return;
     }
     this.probe = probe;
     this.alive = true;
+    element('xray-status').textContent = '';
+    element('xray-body').hidden = false;
+    element('xray-body').classList.remove('dead');
     this.show(probe);
+    element('xray-announcement').textContent =
+      `${element('xray-id').textContent}. ${element('xray-verdict').textContent}`;
   }
 
   /** Reads the same cell again, or reports its death if something else is there now. */
@@ -113,21 +128,20 @@ export class Xray {
 
   private show(probe: Probe) {
     const { cell, place } = probe;
+    const content = JSON.stringify([probe.index, cell, place, probe.neighbors]);
+    if (content === this.shown) return;
+    this.shown = content;
     const now = think(probe);
     const bar = (id: string, share: number) => {
       const node = element(id);
       node.style.setProperty('--share', percent.format(share).replace(/\s/g, ''));
       if (node.nextElementSibling) node.nextElementSibling.textContent = percent.format(share);
     };
-    element('xray-status').textContent = '';
-    element('xray-body').hidden = false;
-    element('xray-body').classList.remove('dead');
     element('xray-id').textContent =
       `Família ${this.families.numberOf(cell.founder)}, geração ${number.format(cell.generation)}, idade ${cell.age} passos`;
     bar('xray-energy', cell.energy / MAX_ENERGY);
     bar('xray-tolerance', now.tolerance);
     element('xray-diet').style.setProperty('--share', `${Math.round((1 - now.diet) * 50)}%`);
-    element('xray-verdict').textContent = verdict(probe);
 
     const situations: Place[] = [
       place,
@@ -135,6 +149,8 @@ export class Xray {
       { ...place, sugar: 0, waste: 0 },
     ];
     const thoughts = situations.map((situation) => think({ ...probe, place: situation }));
+    const calm = think({ ...probe, place: { ...place, poison: 0 } });
+    element('xray-verdict').textContent = verdict(calm.tolerance, thoughts[1]?.tolerance ?? 0);
     const rows: [string, string[]][] = [
       ['Resistência', thoughts.map(({ tolerance }) => percent.format(tolerance))],
       ['Come', thoughts.map(({ diet }) => dietName(diet))],
