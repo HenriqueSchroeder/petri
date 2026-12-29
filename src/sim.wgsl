@@ -25,6 +25,11 @@ struct Cell {
 
 const GENOME_WORDS = 42u;
 const GENOME_SIZE = 168u;
+// Ancestry marks, written by the page's family tree. No rule reads them.
+const DEAD = 0xffffffffu;
+const FRESH = 0x80000000u;
+const LIT = 0x40000000u;
+const MARK_VALUE = 0x3fffffffu;
 const WEIGHT_SCALE = 2.0;
 const NO_TARGET = 8u;
 const LIFESPAN = 300.0;
@@ -54,6 +59,8 @@ fn hash3(a: u32, b: u32, c: u32) -> u32 { return hash(a ^ hash(b ^ hash(c))); }
 fn unit(h: u32) -> f32 { return f32(h >> 8u) / 16777216.0; }
 
 fn at(p: vec2i) -> u32 { return u32(p.y) * P.size + u32(p.x); }
+/// Marks live after the last genome, in the same buffers.
+fn mark_at(cell: u32) -> u32 { return P.size * P.size * GENOME_WORDS + cell; }
 fn inside(p: vec2i) -> bool {
   let half_size = f32(P.size) * 0.5;
   return distance(vec2f(p) + 0.5, vec2f(half_size)) < half_size - 2.0;
@@ -226,6 +233,7 @@ fn commit(@builtin(global_invocation_id) id: vec3u) {
     }
     newborn[i * GENOME_WORDS + w] = pack4x8snorm(genes);
   }
+  newborn[mark_at(i)] = genomes[mark_at(parent_index)];
   child.tint = tint_of(sum);
   cells[i] = child;
 }
@@ -237,6 +245,7 @@ fn deliver(@builtin(global_invocation_id) id: vec3u) {
   for (var w = 0u; w < GENOME_WORDS; w++) {
     genomes[i * GENOME_WORDS + w] = newborn[i * GENOME_WORDS + w];
   }
+  genomes[mark_at(i)] = newborn[mark_at(i)];
 }
 
 fn value_noise(p: vec2f) -> f32 {
@@ -283,6 +292,7 @@ fn found(i: u32, genome_seed: u32) {
     }
     genomes[i * GENOME_WORDS + w] = pack4x8snorm(genes);
   }
+  genomes[mark_at(i)] = FRESH | (genome_seed & MARK_VALUE);
   var c: Cell;
   c.energy = 0.8;
   c.alive = 1u;
@@ -332,4 +342,21 @@ fn measure(@builtin(global_invocation_id) id: vec3u) {
   atomicAdd(&stats[5], (c.generation + 2u) >> 2u);
   let bin = vec2u(clamp((unpack2x16snorm(c.tint) + 1.0) * 12.0, vec2f(0.0), vec2f(23.0)));
   atomicAdd(&stats[8u + bin.y * 24u + bin.x], 1u);
+}
+
+/// Reports who each living cell descends from since the last census, and marks it as the new ancestor.
+@compute @workgroup_size(8, 8)
+fn census(@builtin(global_invocation_id) id: vec3u) {
+  let i = at(vec2i(id.xy));
+  let mark = genomes[mark_at(i)];
+  winner[i] = select(DEAD, mark & ~LIT, cells[i].alive == 1u);
+  genomes[mark_at(i)] = i | (mark & LIT);
+}
+
+@compute @workgroup_size(8, 8)
+fn light(@builtin(global_invocation_id) id: vec3u) {
+  let i = at(vec2i(id.xy));
+  let mark = genomes[mark_at(i)] & ~LIT;
+  let chosen = (mark & FRESH) == 0u && winner[mark & MARK_VALUE] == 1u;
+  genomes[mark_at(i)] = select(mark, mark | LIT, chosen);
 }

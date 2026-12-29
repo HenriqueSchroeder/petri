@@ -8,7 +8,7 @@ struct View {
   cursor: vec2f,
   marker: vec2f,
   marker_radius: f32,
-  lit: u32, // 1 when only one family stays in color
+  lit: u32, // what stays in color: 0 everything, 1 one family, 2 the marked cells
   family: u32,
 }
 struct Cell {
@@ -19,6 +19,11 @@ struct Cell {
 @group(0) @binding(0) var<uniform> V: View;
 @group(0) @binding(1) var<storage, read> cells: array<Cell>;
 @group(0) @binding(2) var<storage, read> field: array<vec4f>;
+@group(0) @binding(3) var<storage, read> genomes: array<u32>;
+
+// The ancestry marks that follow the genomes, as in sim.wgsl.
+const GENOME_WORDS = 42u;
+const LIT = 0x40000000u;
 
 @vertex fn vertex(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
   return vec4f(f32(i & 1u) * 4.0 - 1.0, f32(i >> 1u) * 4.0 - 1.0, 0.0, 1.0);
@@ -45,9 +50,17 @@ fn field_at(p: vec2i) -> vec4f {
   return field[q.y * u32(V.size) + q.x];
 }
 
-fn pigment(c: Cell) -> vec3f {
+fn is_lit(c: Cell, p: vec2i) -> bool {
+  if (V.lit == 0u) { return true; }
+  if (V.lit == 1u) { return c.founder == V.family; }
+  let q = vec2u(clamp(p, vec2i(0), vec2i(i32(V.size) - 1)));
+  let size = u32(V.size);
+  return (genomes[size * size * GENOME_WORDS + q.y * size + q.x] & LIT) != 0u;
+}
+
+fn pigment(c: Cell, p: vec2i) -> vec3f {
   let color = natural_pigment(c);
-  if (V.lit == 0u || c.founder == V.family) { return color; }
+  if (is_lit(c, p)) { return color; }
   return vec3f(dot(color, vec3f(0.2, 0.7, 0.1))) * 0.16;
 }
 
@@ -80,7 +93,7 @@ fn close_up(pos: vec2f, background: vec3f) -> vec3f {
   let nucleus = 1.0 - smoothstep(0.13 - pixel, 0.13 + pixel, distance(from_center, vec2f(0.05, 0.03)));
   let wall = smoothstep(0.30, 0.42, r);
   let fill = 0.45 + 0.4 * smoothstep(0.0, 1.0, c.energy) + 0.4 * wall - 0.3 * nucleus + newborn_glow(c);
-  return mix(background, pigment(c) * fill, body);
+  return mix(background, pigment(c, vec2i(floor(pos))) * fill, body);
 }
 
 @fragment fn fragment(@builtin(position) frag: vec4f) -> @location(0) vec4f {
@@ -110,7 +123,7 @@ fn close_up(pos: vec2f, background: vec3f) -> vec3f {
       if (c.alive == 0u) { continue; }
       let t = unpack2x16snorm(c.tint);
       let young = 0.6 + 0.4 * smoothstep(0.0, 0.9, c.energy);
-      tissue += pigment(c) * (young + newborn_glow(c)) * w;
+      tissue += pigment(c, base + o) * (young + newborn_glow(c)) * w;
       cover += w;
       height += c.energy * w;
       slope += c.energy * (vec2f(o) * 2.0 - 1.0) * 0.5;

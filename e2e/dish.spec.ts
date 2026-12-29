@@ -183,6 +183,27 @@ test('closing the panel lets the dish run again', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Pausa' })).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('the family tree lights a branch on the dish and starts over with a new dish', async ({ page }) => {
+  const problems = await open(page);
+  const rows = page.locator('#tree-rows button:enabled');
+  await page.getByRole('button', { name: 'Rápida' }).click();
+  await expect.poll(() => value(page, 'step')).toBeGreaterThan(220);
+  await page.getByRole('button', { name: 'Pausa' }).click();
+  await page.waitForTimeout(500);
+  expect(await rows.count()).toBeGreaterThan(1);
+  const all = await page.locator('#dish').screenshot();
+  await rows.first().click();
+  await expect(rows.first()).toHaveAttribute('aria-pressed', 'true');
+  await page.waitForTimeout(500);
+  expect((await page.locator('#dish').screenshot()).equals(all)).toBe(false);
+  await rows.first().click();
+  await expect(rows.first()).toHaveAttribute('aria-pressed', 'false');
+  await page.getByRole('button', { name: 'Outra placa' }).click();
+  await expect(rows).toHaveCount(0);
+  await expect(page.getByText('A árvore aparece quando')).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 test('a browser without WebGPU gets an explanation', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }));
   await page.goto('/');

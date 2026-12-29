@@ -1,4 +1,5 @@
 import { hash, hash3, unit } from './hash';
+import { MARK } from './layout';
 
 const BLOCK = 48; // one colony per block, as in the shader's reset
 
@@ -18,10 +19,12 @@ export class Families {
     }
   }
 
+  /** Accepts a founder from a cell or from an ancestry mark, which carries fewer bits. */
   numberOf(founder: number): number {
-    const known = this.numbers.get(founder);
+    const key = founder & MARK.value;
+    const known = this.numbers.get(key);
     if (known !== undefined) return known;
-    this.numbers.set(founder, this.numbers.size + 1);
+    this.numbers.set(key, this.numbers.size + 1);
     return this.numbers.size;
   }
 }
