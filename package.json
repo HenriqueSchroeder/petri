@@ -1,0 +1,24 @@
+{
+  "name": "petri",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "build": "tsc --noEmit && vite build",
+    "experiment": "vitest run --config experiments/vitest.config.ts evolution",
+    "snapshots": "vitest run --config experiments/vitest.config.ts snapshots"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "@webgpu/types": "^0.1.74",
+    "typescript": "^7.1.2",
+    "vite": "^8.4.6",
+    "vitest": "^5.1.2",
+    "webgpu": "^0.6.2"
+  },
+  "license": "MIT",
+  "description": "A living Petri dish: every cell carries its own tiny neural network, shaped only by mutation and selection."
+}
