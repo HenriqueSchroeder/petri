@@ -134,6 +134,55 @@ test('the brush works from the keyboard', async ({ page }) => {
   await expect.poll(() => value(page, 'population')).toBeLessThan(before);
 });
 
+test('examining a cell pauses the dish and follows the cell until it dies', async ({ page }) => {
+  const problems = await open(page);
+  await expect.poll(() => value(page, 'step')).toBeGreaterThan(150);
+  await page.getByRole('button', { name: 'Examinar uma célula' }).click();
+  const xray = page.locator('#xray');
+  const dish = await page.locator('#dish').boundingBox();
+  if (!dish) throw new Error('No dish');
+  await page.mouse.click(dish.x + 4, dish.y + dish.height / 2);
+  await expect(xray.locator('#xray-status')).toContainText('Não há célula viva');
+
+  await page.locator('#dish').click();
+  await expect(xray.locator('#xray-id')).toHaveText(/^Família \d+, geração [\d.]+, idade \d+ passos$/);
+  await expect(page.getByRole('button', { name: 'Pausa' })).toHaveAttribute('aria-pressed', 'true');
+  await expect(xray.locator('tbody tr')).toHaveCount(3);
+  await expect(xray.locator('#xray-verdict')).not.toBeEmpty();
+  await page.mouse.click(dish.x + 4, dish.y + dish.height / 2);
+  await page.waitForTimeout(1000); // longer than one refresh of the panel
+  await expect(xray.locator('#xray-status')).toContainText('ainda mostra a anterior');
+  await page.locator('#dish').click();
+  await expect(xray.locator('#xray-status')).toBeEmpty();
+  await xray.locator('summary').focus();
+  await page.keyboard.press('Space');
+  await expect(xray.locator('#brain')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Pausa' })).toHaveAttribute('aria-pressed', 'true');
+
+  const all = await page.locator('#dish').screenshot();
+  await xray.getByRole('button', { name: 'Acender a família dela' }).click();
+  await page.waitForTimeout(500);
+  expect((await page.locator('#dish').screenshot()).equals(all)).toBe(false);
+
+  await page.getByRole('button', { name: 'Rápida' }).click();
+  await expect(xray.locator('#xray-status')).toContainText('morreu');
+  await xray.getByRole('button', { name: 'Fechar' }).click();
+  await expect(xray).toBeHidden();
+  await expect(page.locator('#readings')).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
+test('closing the panel lets the dish run again', async ({ page }) => {
+  await open(page);
+  await expect.poll(() => value(page, 'step')).toBeGreaterThan(150);
+  await page.getByRole('button', { name: 'Examinar uma célula' }).click();
+  await page.locator('#dish').click();
+  await expect(page.getByRole('button', { name: 'Pausa' })).toHaveAttribute('aria-pressed', 'true');
+  await page.getByRole('button', { name: 'Fechar' }).press('Enter');
+  await expect(page.locator('#dish')).toBeFocused();
+  await expect(page.getByRole('button', { name: 'Pausa' })).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('a browser without WebGPU gets an explanation', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'gpu', { value: undefined }));
   await page.goto('/');

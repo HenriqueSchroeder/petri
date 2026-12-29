@@ -6,6 +6,10 @@ struct View {
   mode: f32,
   cursor_radius: f32,
   cursor: vec2f,
+  marker: vec2f,
+  marker_radius: f32,
+  lit: u32, // 1 when only one family stays in color
+  family: u32,
 }
 struct Cell {
   chem: vec4f, mem: vec4f,
@@ -42,6 +46,12 @@ fn field_at(p: vec2i) -> vec4f {
 }
 
 fn pigment(c: Cell) -> vec3f {
+  let color = natural_pigment(c);
+  if (V.lit == 0u || c.founder == V.family) { return color; }
+  return vec3f(dot(color, vec3f(0.2, 0.7, 0.1))) * 0.16;
+}
+
+fn natural_pigment(c: Cell) -> vec3f {
   let t = unpack2x16snorm(c.tint);
   let traits = unpack4x8snorm(c.traits);
   if (V.mode == 1.0) { // resistance
@@ -134,5 +144,10 @@ fn close_up(pos: vec2f, background: vec3f) -> vec3f {
 
   let ring = abs(distance(pos, V.cursor) - V.cursor_radius) * V.scale;
   color = mix(color, vec3f(0.9), (1.0 - smoothstep(0.6, 1.8, ring)) * step(0.01, V.cursor_radius));
+  // Light inside dark, so it shows over any color.
+  let mark = abs(distance(pos, V.marker) - V.marker_radius) * V.scale;
+  let marked = step(0.01, V.marker_radius);
+  color = mix(color, vec3f(0.0), (1.0 - smoothstep(2.6, 4.2, mark)) * marked);
+  color = mix(color, vec3f(1.0), (1.0 - smoothstep(1.0, 2.2, mark)) * marked);
   return vec4f(pow(color / (1.0 + 0.15 * color), vec3f(1.0 / 2.2)), 1.0);
 }

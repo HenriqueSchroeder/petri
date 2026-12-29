@@ -23,7 +23,7 @@
       </header>
       <div id="reading">
         <fieldset id="views" class="segments"><legend>A cor mostra</legend></fieldset>
-        <p data-view="0">Cada cor é uma família. Parentes próximos se parecem.</p>
+        <p data-view="0">Parentes próximos têm cores parecidas. Cada mutação muda um pouco a cor.</p>
         <p data-view="1" hidden><i class="weak"></i>Não resiste ao veneno <i class="resistant"></i>Resiste</p>
         <p data-view="2" hidden><i class="sugar"></i>Come açúcar <i class="waste"></i>Come restos</p>
         <p data-view="3" hidden>Cada cor é um tipo de ataque. Mais clara, mais forte.</p>
@@ -46,9 +46,38 @@
         </dl>
       </section>
 
+      <section id="xray" hidden>
+        <header>
+          <h2>Célula examinada</h2>
+          <button id="xray-close" type="button">Fechar</button>
+        </header>
+        <p id="xray-status" role="status"></p>
+        <p id="xray-announcement" class="hidden" role="status"></p>
+        <div id="xray-body">
+          <p id="xray-id"></p>
+          <dl class="bars">
+            <div><dt>Energia</dt><dd><i id="xray-energy" class="bar"></i><span></span></dd></div>
+            <div><dt>Resistência</dt><dd><i id="xray-tolerance" class="bar resistant"></i><span></span></dd></div>
+            <div><dt>Come</dt><dd class="scale">Açúcar<i id="xray-diet" class="bar"></i>Restos</dd></div>
+          </dl>
+          <p id="xray-verdict"></p>
+          <table>
+            <caption>E se a situação mudasse agora?</caption>
+            <thead><tr><td></td><th scope="col">Como está</th><th scope="col">Com veneno</th><th scope="col">Sem comida</th></tr></thead>
+            <tbody id="xray-table"></tbody>
+          </table>
+          <button id="xray-family" type="button" aria-pressed="false">Acender a família dela</button>
+          <details>
+            <summary>Ver o cérebro</summary>
+            <canvas id="brain" role="img" aria-label="Rede neural da célula: 24 entradas, 4 neurônios e 12 saídas"></canvas>
+            <p><i class="line push"></i>empurra para cima <i class="line pull"></i>puxa para baixo</p>
+          </details>
+        </div>
+      </section>
+
       <section>
         <button id="flood" type="button">Envenenar a placa inteira</button>
-        <fieldset id="tools" class="grid"><legend>Ou use o pincel na placa</legend></fieldset>
+        <fieldset id="tools" class="grid"><legend>Ou escolha e clique na placa</legend></fieldset>
         <label>Tamanho do pincel<input id="radius" type="range" min="4" max="70" value="22" /></label>
       </section>
 
@@ -85,6 +114,7 @@
         <h3>Experimente</h3>
         <ol>
           <li>Em "A cor mostra", escolha Resistência e deixe a placa encher.</li>
+          <li>Com "Examinar uma célula", clique em algumas e veja se resistem. Depois feche o painel para a placa andar de novo.</li>
           <li>Tente adivinhar quem vai sobreviver.</li>
           <li>Envenene a placa inteira e observe o gráfico.</li>
           <li>Repita a mesma placa com o controle de erros na cópia no zero. O que muda?</li>
@@ -104,6 +134,7 @@ energia, idade                 dieta, resistência, secreção
 + 6 pesos para escolher a direção de reprodução
 = 162 pesos em uso, de 1 byte cada, num genoma de 168</pre>
         <p>A placa padrão tem 384 × 384 posições, com cerca de 110 mil redes rodando ao mesmo tempo.</p>
+        <p>Em "Examinar uma célula", a página lê esse genoma da GPU e refaz a conta em TypeScript, para responder o que a célula faria em outra situação. Um teste compara essa conta com a do shader.</p>
         <h3>Um passo, cinco compute shaders</h3>
         <ol>
           <li><b>think</b> roda a rede, cobra os custos e escolhe um alvo vizinho.</li>

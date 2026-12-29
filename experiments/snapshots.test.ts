@@ -21,7 +21,7 @@ test('renders the README images', async () => {
       size: pixels * pixels * 4,
       usage: GPUBufferUsage.COPY_DST | GPUBufferUsage.COPY_SRC,
     });
-    renderer.draw(texture, view, mode, { x: 0, y: 0, radius: 0 });
+    renderer.draw(texture, view, mode);
     const encoder = device.createCommandEncoder();
     encoder.copyTextureToBuffer({ texture }, { buffer: copy, bytesPerRow: pixels * 4 }, [pixels, pixels]);
     device.queue.submit([encoder.finish()]);

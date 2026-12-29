@@ -47,6 +47,21 @@ cells get similar colors, but unrelated ones can coincide. "Espécies" counts
 occupied bins of that projection holding at least 0.2% of the population. It is a
 measure of diversity, not a biological definition of species.
 
+## Examining one cell
+
+`Simulation.probe` copies a 5 x 5 patch of cells, chemistry and genomes around
+the click. `src/brain.ts` then runs the same network as the `think` pass, once
+with the real surroundings and once per "what if": a poison level of at least 0.6, or no
+sugar and no waste. Everything else stays equal, including the random input,
+so any difference comes from that change alone. It shows the reaction in the
+next step, not what the cell would do after living there for a while.
+
+`tests/brain.test.ts` compares this copy with the traits the GPU writes. If you
+change the inputs or the layers in one place, it fails until you change both.
+
+A family is every descendant of one founder. Families keep one number per dish,
+but not one color, because each mutation shifts the color a little.
+
 ## Changing the rules
 
 Costs and rates are plain numbers in `src/sim.wgsl`; mutation, light and poison

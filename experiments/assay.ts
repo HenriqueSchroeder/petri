@@ -1,4 +1,5 @@
-import { CELL_BYTES, CELL_WORD, GENOME_BYTES, type Simulation } from '../src/simulation';
+import { CELL_BYTES, CELL_WORD, GENOME_BYTES } from '../src/layout';
+import type { Simulation } from '../src/simulation';
 
 export const SIZE = 256;
 const COLONY_SPACING = 20;

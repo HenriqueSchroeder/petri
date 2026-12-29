@@ -1,16 +1,21 @@
 import { Camera } from './camera';
 import { DishInput } from './dish-input';
 import { choices, element } from './dom';
+import { Families } from './families';
 import { Metrics } from './metrics';
 import { parseOptions, randomSeed, withSeed } from './options';
 import { Renderer } from './renderer';
 import { type Brush, Simulation } from './simulation';
+import { Xray } from './xray';
 
-const TOOLS: [Brush, string][] = [
+type Tool = Brush | 'examine';
+
+const TOOLS: [Tool, string][] = [
   ['toxin', 'Veneno'],
   ['food', 'Açúcar'],
   ['scrape', 'Raspar'],
   ['seed', 'Semear'],
+  ['examine', 'Examinar uma célula'],
 ];
 const STRENGTH: Record<Exclude<Brush, 'seed'>, number> = { toxin: 0.25, food: 0.4, scrape: 1 };
 const VIEWS: [number, string][] = [
@@ -35,6 +40,13 @@ function stop(message: string, error?: unknown) {
   box.textContent = message;
   box.hidden = false;
 }
+
+/** Things the space key already presses. */
+const isPressable = (target: EventTarget | null): target is HTMLElement =>
+  target instanceof HTMLElement && target.closest('button, summary') !== null;
+
+const dishLabel = (tool: Tool) =>
+  `Placa de Petri. Setas movem o pincel, Enter ${tool === 'examine' ? 'examina a célula' : 'pinta'}, mais e menos aproximam.`;
 
 const LEVELS: ['simple' | 'technical', string][] = [
   ['simple', 'Para qualquer pessoa'],
@@ -84,9 +96,10 @@ async function start() {
   const metrics = new Metrics((Math.PI / 4) * size * size);
   const camera = new Camera(size);
   const radius = element<HTMLInputElement>('radius');
-  const input = new DishInput(canvas, camera, () => radius.valueAsNumber);
 
-  let tool: Brush = 'toxin';
+  let tool: Tool = 'toxin';
+  const cursorRadius = () => (tool === 'examine' ? 2 : radius.valueAsNumber);
+  const input = new DishInput(canvas, camera, cursorRadius);
   let view = 0;
   let speed = 2;
   let resumeSpeed = speed;
@@ -94,6 +107,7 @@ async function start() {
 
   choices('tools', TOOLS, tool, (value) => {
     tool = value;
+    canvas.setAttribute('aria-label', dishLabel(value));
   });
   choices('views', VIEWS, view, (value) => {
     view = value;
@@ -101,9 +115,14 @@ async function start() {
       legend.hidden = legend.dataset.view !== String(value);
     }
   });
+  let pausedToExamine = false;
   const setSpeed = choices('speeds', SPEEDS, speed, (value) => {
+    pausedToExamine = false;
     if (value > 0) resumeSpeed = value;
     speed = value;
+  });
+  const xray = new Xray(sim, new Families(size, sim.seed), () => {
+    if (pausedToExamine) setSpeed(resumeSpeed);
   });
   const mutation = element<HTMLInputElement>('mutation');
   mutation.value = String(sim.settings.mutationRate);
@@ -120,6 +139,7 @@ async function start() {
   const restart = (seed: number) => {
     sim.reset(seed);
     metrics.clear();
+    xray.reset(new Families(size, seed));
     camera.reset();
     dish++;
     showSeed();
@@ -133,11 +153,10 @@ async function start() {
   };
   // A mouse click leaves the button focused, and the space key would press it again instead of pausing.
   addEventListener('click', (event) => {
-    if (event.detail > 0 && event.target instanceof HTMLButtonElement) event.target.blur();
+    if (event.detail > 0 && isPressable(event.target)) event.target.blur();
   });
   addEventListener('keydown', (event) => {
-    if (event.code !== 'Space' || event.target instanceof HTMLButtonElement || document.querySelector('dialog[open]'))
-      return;
+    if (event.code !== 'Space' || isPressable(event.target) || document.querySelector('dialog[open]')) return;
     event.preventDefault();
     setSpeed(speed === 0 ? resumeSpeed : 0);
   });
@@ -157,15 +176,32 @@ async function start() {
   let lastMeasure = -Infinity;
   const frame = async (now: number) => {
     const strokes = input.takeStrokes();
-    const strength = tool === 'seed' ? input.press : STRENGTH[tool];
-    for (const { x, y } of strokes) sim.paint(tool, x, y, radius.valueAsNumber, strength);
-    if (strokes.length > 0 && tool === 'toxin') metrics.markStroke(sim.step);
+    if (tool === 'examine') {
+      const point = strokes.at(-1);
+      if (point) {
+        // Cells live for a few seconds, too little to read about them.
+        if (speed > 0) {
+          setSpeed(0);
+          pausedToExamine = true;
+        }
+        await xray.examine(point.x, point.y);
+      }
+    } else {
+      const strength = tool === 'seed' ? input.press : STRENGTH[tool];
+      for (const { x, y } of strokes) sim.paint(tool, x, y, radius.valueAsNumber, strength);
+      if (strokes.length > 0 && tool === 'toxin') metrics.markStroke(sim.step);
+    }
     if (speed > 0) sim.advance(speed);
-    const cursor = input.cursor ? { ...input.cursor, radius: radius.valueAsNumber } : { x: 0, y: 0, radius: 0 };
-    renderer.draw(context.getCurrentTexture(), { x: camera.x, y: camera.y, scale: camera.scale(canvas) }, view, cursor);
+    const scale = camera.scale(canvas);
+    const { position, family } = xray;
+    renderer.draw(context.getCurrentTexture(), { x: camera.x, y: camera.y, scale }, view, {
+      cursor: input.cursor ? { ...input.cursor, radius: cursorRadius() } : undefined,
+      marker: position ? { ...position, radius: Math.max(0.75, (7 * devicePixelRatio) / scale) } : undefined,
+      family,
+    });
     if (now - lastMeasure > MEASURE_EVERY_MS) {
       lastMeasure = now;
-      await measure();
+      await Promise.all([measure(), xray.refresh()]);
     } else {
       await device.queue.onSubmittedWorkDone();
     }
