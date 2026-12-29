@@ -1,10 +1,8 @@
+import { decodeCell, decodeGenome, type Probe } from './brain';
+import { CELL_BYTES, CELL_WORD, FIELD_BYTES, GENOME_BYTES } from './layout';
 import source from './sim.wgsl?raw';
 import { parseStats, STATS_WORDS, type Stats } from './stats';
 
-export const CELL_BYTES = 64;
-export const CELL_WORD = { energy: 8, age: 9, alive: 10, target: 11, generation: 12, founder: 13, traits: 14 } as const;
-export const GENOME_BYTES = 168;
-export const FIELD_BYTES = 16;
 const PARAMS_BYTES = 48;
 const PARAMS_STRIDE = 256;
 export const MAX_STEPS_PER_BATCH = 32;
@@ -31,6 +29,19 @@ export const DEFAULT_SETTINGS: Settings = {
   light: 1,
   toxinDecay: 0.9995,
 };
+
+/** The square itself first, then the ones around it, closest first. */
+const NEARBY: [number, number][] = [
+  [0, 0],
+  [-1, 0],
+  [1, 0],
+  [0, -1],
+  [0, 1],
+  [-1, -1],
+  [1, -1],
+  [-1, 1],
+  [1, 1],
+];
 
 export class Simulation {
   readonly cells: GPUBuffer;
@@ -183,6 +194,39 @@ export class Simulation {
     pass.end();
     this.device.queue.submit([encoder.finish()]);
     return parseStats(new Uint32Array(await this.read(this.stats)));
+  }
+
+  /** Reads a cell and everything its network can sense. If the spot is empty, tries the squares around it. */
+  async probe(x: number, y: number): Promise<Probe | null> {
+    const [column, row] = [Math.floor(x), Math.floor(y)];
+    const { size, step, seed } = this;
+    if (column < 2 || row < 2 || column > size - 3 || row > size - 3) return null;
+    // 5 x 5 squares: the neighborhood of any of the nine candidates.
+    const rows = [-2, -1, 0, 1, 2].map((dy) => (row + dy) * size + column - 2);
+    // All copies are submitted together, so they show the same instant.
+    const [cells, field, genomes] = await Promise.all([
+      Promise.all(rows.map((start) => this.read(this.cells, start * CELL_BYTES, 5 * CELL_BYTES))),
+      Promise.all(rows.map((start) => this.read(this.field, start * FIELD_BYTES, 5 * FIELD_BYTES))),
+      Promise.all(rows.map((start) => this.read(this.genomes, start * GENOME_BYTES, 5 * GENOME_BYTES))),
+    ]);
+    const line = (buffers: ArrayBuffer[], dy: number) => buffers[dy + 2] ?? new ArrayBuffer(0);
+    const cellAt = (dx: number, dy: number) => decodeCell(line(cells, dy), dx + 2);
+    const found = NEARBY.find(([dx, dy]) => cellAt(dx, dy).alive);
+    if (!found) return null;
+    const [dx, dy] = found;
+    const [sugar = 0, waste = 0, poison = 0] = new Float32Array(line(field, dy), (dx + 2) * FIELD_BYTES, 3);
+    const genome = (dx + 2) * GENOME_BYTES;
+    return {
+      index: (row + dy) * size + column + dx,
+      step,
+      seed,
+      cell: cellAt(dx, dy),
+      neighbors: NEARBY.slice(1)
+        .map(([ox, oy]) => cellAt(dx + ox, dy + oy))
+        .filter(({ alive }) => alive),
+      place: { sugar, waste, poison },
+      weights: decodeGenome(line(genomes, dy).slice(genome, genome + GENOME_BYTES)),
+    };
   }
 
   async read(buffer: GPUBuffer, offset = 0, size = buffer.size - offset): Promise<ArrayBuffer> {

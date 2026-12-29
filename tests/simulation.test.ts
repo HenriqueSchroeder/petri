@@ -1,5 +1,6 @@
 import { beforeAll, expect, test } from 'vitest';
-import { CELL_BYTES, CELL_WORD, GENOME_BYTES, Simulation } from '../src/simulation';
+import { CELL_BYTES, CELL_WORD, GENOME_BYTES } from '../src/layout';
+import { Simulation } from '../src/simulation';
 import { testDevice } from './gpu';
 
 const SIZE = 128;
