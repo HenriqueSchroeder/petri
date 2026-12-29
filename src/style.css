@@ -1,0 +1,30 @@
+:root { color-scheme: dark; font: 14px/1.45 "Inter", system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; height: 100dvh; display: grid; grid-template-columns: 1fr 300px; background: #13151a; color: #e4e6e9; }
+#dish { width: 100%; height: 100dvh; display: block; cursor: crosshair; touch-action: none; }
+aside { height: 100dvh; overflow-y: auto; padding: 18px 20px; display: flex; flex-direction: column; gap: 13px; border-left: 1px solid #24272e; }
+h1 { font-size: 18px; font-weight: 600; margin: 0 0 4px; }
+p { margin: 0; color: #9da3ad; }
+.metric { display: flex; justify-content: space-between; align-items: baseline; }
+.metric span { color: #a9afb8; }
+output { font-variant-numeric: tabular-nums; font-weight: 600; font-size: 15px; }
+.chart { width: 100%; height: 30px; margin: 2px 0 7px; color: #8fd3c1; border-bottom: 1px solid #2b2f37; display: block; }
+fieldset { border: 0; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+legend, .slider { color: #a9afb8; padding: 0; margin-bottom: 6px; }
+.slider { display: grid; gap: 4px; margin: 0; }
+input[type="range"] { width: 100%; accent-color: #8fd3c1; }
+button { font: inherit; color: inherit; background: #1f2229; border: 1px solid #30343d; border-radius: 6px; padding: 7px 8px; cursor: pointer; }
+button:hover { background: #292d36; }
+button:focus-visible, input:focus-visible { outline: 2px solid #8fd3c1; outline-offset: 2px; }
+button[aria-pressed="true"] { background: #d9ece6; border-color: #d9ece6; color: #14211d; }
+#speeds { grid-template-columns: repeat(4, 1fr); }
+#speeds button { padding-inline: 2px; font-size: 13px; }
+#flood { border-color: #77762a; color: #e6e58a; }
+.hint { font-size: 12.5px; }
+#error { position: fixed; inset: 0; display: grid; place-content: center; padding: 32px; background: #13151a; color: #e4e6e9; text-align: center; font-size: 16px; }
+#error[hidden] { display: none; }
+@media (max-width: 760px) {
+  body { grid-template-columns: 1fr; grid-template-rows: 58dvh auto; height: auto; }
+  #dish { height: 58dvh; }
+  aside { height: auto; border-left: 0; border-top: 1px solid #24272e; }
+}
