@@ -143,7 +143,7 @@ export class FamilyTree {
     this.drawLines();
   }
 
-  /** Each branch keeps its own button, so a census never changes what is under the pointer or the focus. */
+  /** Each branch keeps its own button, so a click or the focus never passes to another branch. */
   private addItem(id: number): HTMLLIElement {
     const button = document.createElement('button');
     button.type = 'button';

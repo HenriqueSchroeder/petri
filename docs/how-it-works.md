@@ -73,7 +73,8 @@ censuses, drops ancestors with no living descendant, and finds the branches.
 - Every founder starts a branch. Inside it, a cell's descendants become another when two or more lines from the same
   ancestor each reach 5% of the living cells. The largest keeps the old name.
 - Kinship is exact. The moment of a split or an extinction is only known to
-  lie between two censuses, and older censuses get sparser in long runs.
+  lie between two censuses. Runs longer than 96 censuses drop some of them
+  evenly, so a split found late may be off by a few percent of the run.
 - The tree aims at 12 rows: the last 3 extinct branches that once held 5%, the
   largest living ones, and the extinct ones that connect them. An extinct branch
   with a single heir is merged with it.

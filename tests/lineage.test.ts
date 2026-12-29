@@ -41,6 +41,19 @@ describe('the family tree', () => {
     expect(named(lineage, '1.1')).toMatchObject({ start: 0, count: 40 });
   });
 
+  test('dates an old split within a few percent of the run, however late it is found', () => {
+    const lineage = new Lineage((founder) => founder);
+    const still = Array.from({ length: 100 }, (_, square) => square);
+    lineage.record(1, marks(...repeat(100, seed(1))));
+    for (let census = 2; census < 150; census++) lineage.record(census, marks(...repeat(100, 0)));
+    lineage.record(150, marks(...repeat(97, 0), ...repeat(3, 1)));
+    for (let census = 151; census < 600; census++) lineage.record(census, marks(...still));
+    lineage.record(600, marks(...repeat(50, 0), ...repeat(50, 97)));
+    const branch = named(lineage, '1.1');
+    expect(branch?.count).toBe(50);
+    expect(Math.abs((branch?.start ?? 0) - 149)).toBeLessThan(600 * 0.04);
+  });
+
   test('records when a branch died and joins an extinct branch to its only heir', () => {
     const lineage = new Lineage((founder) => founder);
     lineage.record(100, marks(seed(1), seed(2), null, null));
@@ -149,8 +162,28 @@ test('a branch descends from another exactly when the raw history says so', () =
   expect(compared).toBeGreaterThan(10_000);
 });
 
+test('a run too long to keep every census still knows who descends from whom', () => {
+  let compared = 0;
+  for (let run = 0; run < 4; run++) {
+    // Slow turnover, so splits from the beginning can still become notable much later.
+    const next = random(run);
+    const lineage = new Lineage((founder) => founder);
+    const history: Uint32Array[] = [];
+    for (let census = 1; census <= 500; census++) {
+      const marks = Uint32Array.from({ length: 200 }, (_, square) => {
+        if (census === 1) return seed(1 + (square % 4));
+        return next() < 0.3 ? Math.floor(next() * 200) : square;
+      });
+      history.push(marks);
+      lineage.record(census * 100, marks);
+      if (census % 20 === 0) compared += compareWithHistory(lineage, history, Math.ceil(census / 25));
+    }
+  }
+  expect(compared).toBeGreaterThan(1000);
+});
+
 /** Follows the marks of every living cell back to the first census and checks each branch against them. */
-function compareWithHistory(lineage: Lineage, history: Uint32Array[]): number {
+function compareWithHistory(lineage: Lineage, history: Uint32Array[], tolerance = 0): number {
   let compared = 0;
   const paths = new Map<Branch, Set<number>[]>();
   // Where the ancestors of a branch's living cells were at each census, straight from the marks.
@@ -166,15 +199,18 @@ function compareWithHistory(lineage: Lineage, history: Uint32Array[]): number {
   }
   for (const [branch, path] of paths) {
     if (!branch.parent) continue;
+    const agrees = (census: number) => {
+      const [origin = -1, ...others] = path[census] ?? [];
+      if (others.length > 0) return false;
+      return [...paths].every(([other, line]) => {
+        let ancestor: Branch | null = other;
+        while (ancestor && ancestor !== branch) ancestor = ancestor.parent;
+        return line[census]?.has(origin) === (ancestor === branch);
+      });
+    };
     const first = branch.start / 100; // the census after the split
-    expect(path[first]?.size).toBe(1);
-    const [origin = -1] = path[first] ?? [];
-    for (const [other, line] of paths) {
-      let ancestor: Branch | null = other;
-      while (ancestor && ancestor !== branch) ancestor = ancestor.parent;
-      expect(line[first]?.has(origin)).toBe(ancestor === branch);
-      compared++;
-    }
+    expect(Array.from({ length: tolerance + 1 }, (_, i) => first + i).some(agrees)).toBe(true);
+    compared += paths.size;
   }
   return compared;
 }

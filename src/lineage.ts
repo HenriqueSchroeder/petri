@@ -257,18 +257,22 @@ export class Lineage {
     }
   }
 
-  /** Drops every other census of the older half. */
+  /** Drops the census that leaves the smallest gap, so the whole run keeps an even resolution. */
   private thin() {
     const origins = new Set([...this.origins.values()].map(({ level }) => level));
-    for (let l = Math.floor(this.levels.length / 4) * 2 - 1; l > 0; l -= 2) {
-      const [skipped, after] = [this.levels[l], this.levels[l + 1]];
-      if (!skipped || !after) continue;
-      // Families seeded right after the skipped census have no ancestor to jump to, so that census stays.
-      if (skipped.parent.includes(-1)) continue;
-      // The same for a cell that a branch left from.
-      if (origins.has(skipped)) continue;
-      after.parent = after.parent.map((parent) => (parent < 0 ? -1 : (skipped.parent[parent] ?? -1)));
-      this.levels.splice(l, 1);
+    let dropped = 0;
+    let smallest = Number.POSITIVE_INFINITY;
+    for (let l = 1; l < this.levels.length - 1; l++) {
+      const [before, level, after] = this.levels.slice(l - 1, l + 2);
+      if (!before || !level || !after || after.step - before.step >= smallest) continue;
+      // A cell that a branch left from, or a family seeded right after this census, still needs it.
+      if (origins.has(level) || level.parent.includes(-1)) continue;
+      dropped = l;
+      smallest = after.step - before.step;
     }
+    const [skipped, after] = this.levels.slice(dropped, dropped + 2);
+    if (dropped === 0 || !skipped || !after) return;
+    after.parent = after.parent.map((parent) => (parent < 0 ? -1 : (skipped.parent[parent] ?? -1)));
+    this.levels.splice(dropped, 1);
   }
 }
