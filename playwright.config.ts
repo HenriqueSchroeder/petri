@@ -2,7 +2,8 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
   testDir: 'e2e',
-  timeout: 60_000,
+  timeout: 90_000,
+  expect: { timeout: 40_000 }, // a software GPU on a busy CI machine takes a while to grow a dish
   workers: 2,
   use: {
     baseURL: 'http://localhost:4199',
