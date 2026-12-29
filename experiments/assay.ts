@@ -1,4 +1,4 @@
-import { CELL_BYTES, CELL_WORD, GENOME_BYTES, Simulation } from '../src/simulation';
+import { CELL_BYTES, CELL_WORD, GENOME_BYTES, type Simulation } from '../src/simulation';
 
 export const SIZE = 256;
 const COLONY_SPACING = 20;
@@ -33,33 +33,44 @@ export async function sampleGenomes(sim: Simulation, count: number, seed: number
   });
 }
 
-export function poisonDish(sim: Simulation, dose: number) {
-  sim.paint('toxin', sim.size / 2, sim.size / 2, sim.size * 100, dose);
-}
+type Colony = { genome: Genome; founder: number };
 
-type Duel = { a: Genome[]; b: Genome[]; seed: number; steps: number; dose?: number };
-
-/** Colonies of A and B alternate in a fresh dish. Returns A's share of the survivors. */
-export async function duel(sim: Simulation, { a, b, seed, steps, dose = 0 }: Duel): Promise<number> {
+/** Fills a fresh dish with evenly spaced 4 x 4 colonies and turns mutation off. */
+function plant(sim: Simulation, seed: number, colonyAt: (row: number, column: number, index: number) => Colony) {
   sim.clear(seed);
   sim.settings.mutationRate = 0;
-  let placed = 0;
+  let index = 0;
   for (let row = 1; row < SIZE / COLONY_SPACING; row++) {
     for (let column = 1; column < SIZE / COLONY_SPACING; column++) {
       const [x, y] = [column * COLONY_SPACING, row * COLONY_SPACING];
       if (Math.hypot(x - SIZE / 2, y - SIZE / 2) > SIZE / 2 - 10) continue;
-      const isA = (row + column + seed) % 2 === 0;
-      const pool = isA ? a : b;
-      const genome = pool[placed++ % pool.length];
-      if (!genome) throw new Error('Empty genome pool');
-      for (let dy = 0; dy < 4; dy++) {
-        for (let dx = 0; dx < 4; dx++) sim.implant((y + dy) * SIZE + x + dx, genome, isA ? 1 : 2);
+      const { genome, founder } = colonyAt(row, column, index++);
+      for (let cell = 0; cell < 16; cell++) {
+        sim.implant((y + (cell >> 2)) * SIZE + x + (cell & 3), genome, founder);
       }
     }
   }
-  for (let done = 0; done < steps; done += 100) {
-    if (dose > 0) poisonDish(sim, dose);
-    sim.advance(100);
+}
+
+function pick(pool: Genome[], index: number): Genome {
+  const genome = pool[index % pool.length];
+  if (!genome) throw new Error('Empty genome pool');
+  return genome;
+}
+
+export const DUEL_STEP = 100;
+type Duel = { a: Genome[]; b: Genome[]; seed: number; steps: number; doseAt?: (step: number) => number };
+
+/** Colonies of A and B alternate in a fresh dish. Returns A's share of the survivors. */
+export async function duel(sim: Simulation, { a, b, seed, steps, doseAt = () => 0 }: Duel): Promise<number> {
+  plant(sim, seed, (row, column, index) => {
+    const isA = (row + column + seed) % 2 === 0;
+    return { genome: pick(isA ? a : b, index), founder: isA ? 1 : 2 };
+  });
+  for (let done = 0; done < steps; done += DUEL_STEP) {
+    const dose = doseAt(done);
+    if (dose > 0) sim.flood(dose);
+    sim.advance(DUEL_STEP);
   }
   const cells = new Uint32Array(await sim.read(sim.cells));
   const survivors = { a: 0, b: 0 };
@@ -70,4 +81,19 @@ export async function duel(sim: Simulation, { a, b, seed, steps, dose = 0 }: Due
   const total = survivors.a + survivors.b;
   if (total === 0) throw new Error('Both sides died, the assay is inconclusive');
   return survivors.a / total;
+}
+
+/** Mean resistance of the genomes grown alone, all in the same mild poison, so only inheritance can differ. */
+export async function plantAlone(sim: Simulation, genomes: Genome[], seed: number): Promise<number> {
+  plant(sim, seed, (_row, _column, index) => ({ genome: pick(genomes, index), founder: 1 }));
+  sim.flood(0.05);
+  sim.advance(30);
+  return (await sim.measure()).tolerance;
+}
+
+/** Duels twice with the positions swapped, which cancels the luck of the layout. */
+export async function fairDuel(sim: Simulation, match: Duel): Promise<number> {
+  const first = await duel(sim, match);
+  const second = await duel(sim, { ...match, a: match.b, b: match.a });
+  return (first + 1 - second) / 2;
 }

@@ -3,7 +3,7 @@ struct Params {
   step: u32,
   seed: u32,
   brush_mode: u32,
-  brush: vec4f, // x, y, radius, strength
+  brush: vec4f, // x, y, radius, strength (or the species number when seeding)
   mutation_rate: f32,
   mutation_size: f32,
   light: f32,
@@ -314,7 +314,7 @@ fn paint(@builtin(global_invocation_id) id: vec3u) {
     case 1u: { field[i].x = min(field[i].x + amount, 3.0); }
     case 2u: { field[i].z = min(field[i].z + amount, 3.0); }
     case 3u: { cells[i].alive = 0u; cells[i].energy = 0.0; }
-    case 4u: { found(i, hash(P.step ^ P.seed)); }
+    case 4u: { found(i, hash(u32(P.brush.w) ^ P.seed)); }
     default: {}
   }
 }
@@ -329,7 +329,7 @@ fn measure(@builtin(global_invocation_id) id: vec3u) {
   atomicAdd(&stats[2], u32(max(traits.y, 0.0) * 1000.0));
   atomicAdd(&stats[3], select(0u, 1u, traits.x < 0.0));
   atomicMax(&stats[4], c.generation);
-  atomicAdd(&stats[5], c.generation >> 4u);
+  atomicAdd(&stats[5], (c.generation + 2u) >> 2u);
   let bin = vec2u(clamp((unpack2x16snorm(c.tint) + 1.0) * 12.0, vec2f(0.0), vec2f(23.0)));
   atomicAdd(&stats[8u + bin.y * 24u + bin.x], 1u);
 }

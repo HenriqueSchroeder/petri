@@ -1,5 +1,5 @@
 import source from './sim.wgsl?raw';
-import { type Stats, parseStats, STATS_WORDS } from './stats';
+import { parseStats, STATS_WORDS, type Stats } from './stats';
 
 export const CELL_BYTES = 64;
 export const CELL_WORD = { energy: 8, age: 9, alive: 10, target: 11, generation: 12, founder: 13, traits: 14 } as const;
@@ -47,7 +47,7 @@ export class Simulation {
   constructor(
     readonly device: GPUDevice,
     readonly size: number,
-    private seed: number,
+    public seed: number,
   ) {
     const count = size * size;
     const storage = (bytes: number) =>
@@ -123,6 +123,21 @@ export class Simulation {
     this.runPaint(CLEAR_MODE, 0, 0, 1, 0);
   }
 
+  /** Continues from the exact state of another dish of the same size. */
+  copyFrom(other: Simulation) {
+    if (other.size !== this.size || other.device !== this.device) {
+      throw new Error('Dishes must share the same device and size');
+    }
+    const encoder = this.device.createCommandEncoder();
+    for (const name of ['cells', 'field', 'genomes'] as const) {
+      encoder.copyBufferToBuffer(other[name], 0, this[name], 0, this[name].size);
+    }
+    this.device.queue.submit([encoder.finish()]);
+    this.seed = other.seed;
+    this.step = other.step;
+    this.settings = { ...other.settings };
+  }
+
   /** Places a fresh cell that carries only the genome: no memory, chemistry or age. */
   implant(index: number, genome: Uint32Array<ArrayBuffer>, founder: number) {
     const cell = new ArrayBuffer(CELL_BYTES);
@@ -152,6 +167,11 @@ export class Simulation {
 
   paint(brush: Brush, x: number, y: number, radius: number, strength = 1) {
     this.runPaint(BRUSH[brush], x, y, radius, strength);
+  }
+
+  /** One even dose of poison over the whole dish. */
+  flood(dose: number) {
+    this.paint('toxin', this.size / 2, this.size / 2, this.size * 100, dose);
   }
 
   async measure(): Promise<Stats> {

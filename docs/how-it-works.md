@@ -6,7 +6,7 @@ in WebGPU compute shaders ([`src/sim.wgsl`](../src/sim.wgsl)).
 ## A cell
 
 Each cell has energy, age, an attack vector, a defense vector, four numbers of
-memory and a genome of 168 weights stored in one byte each. The genome is the
+memory and a genome of 168 weights stored in one byte each, six of them unused. The genome is the
 cell's neural network:
 
 - **24 inputs:** its own state, the average state of its neighbors, sugar, waste

@@ -9,9 +9,14 @@
     "test": "vitest run",
     "build": "tsc --noEmit && vite build",
     "experiment": "vitest run --config experiments/vitest.config.ts evolution",
-    "snapshots": "vitest run --config experiments/vitest.config.ts snapshots"
+    "snapshots": "vitest run --config experiments/vitest.config.ts snapshots",
+    "lint": "biome check .",
+    "test:e2e": "playwright test",
+    "experiment:dose": "vitest run --config experiments/vitest.config.ts dose"
   },
   "devDependencies": {
+    "@biomejs/biome": "^2.6.12",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^26.6.12",
     "@webgpu/types": "^0.1.74",
     "typescript": "^7.1.2",
@@ -20,5 +25,8 @@
     "webgpu": "^0.6.2"
   },
   "license": "MIT",
-  "description": "A living Petri dish: every cell carries its own tiny neural network, shaped only by mutation and selection."
+  "description": "A living Petri dish: every cell carries its own tiny neural network, shaped only by mutation and selection.",
+  "dependencies": {
+    "@fontsource-variable/atkinson-hyperlegible-next": "^6.0.0"
+  }
 }
