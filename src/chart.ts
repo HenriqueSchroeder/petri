@@ -1,51 +1,107 @@
-import type { Stats } from './stats';
+import { element } from './dom';
+import { number } from './format';
+import type { Sample } from './history';
 
-export type Sample = Stats & { step: number };
-export type Line = { values: number[]; color: string };
-const MAX_SAMPLES = 600;
+export type Series = { name: string; color: string; read: (sample: Sample) => number };
+type Options = { series: Series[]; format: (value: number) => string; max?: number; small?: boolean };
 
-/** Keeps the whole run at an even resolution: when full, drops every other sample and records half as often. */
-export class History {
-  samples: Sample[] = [];
-  private gap = 0;
+const LEFT = 44; // px for the values
+const RIGHT = 8;
+const TOP = 7;
+const BOTTOM = 20; // px for the steps
 
-  add(sample: Sample) {
-    const last = this.samples.at(-1);
-    if (last && (sample.step === last.step || sample.step - last.step < this.gap)) return;
-    this.samples.push(sample);
-    if (this.samples.length < MAX_SAMPLES) return;
-    this.samples = this.samples.filter((_, i) => i % 2 === 0);
-    this.gap = (sample.step - (this.samples[0]?.step ?? 0)) / this.samples.length;
-  }
+/** The next round number, so the scale does not move on every measure. */
+export function roundUp(value: number): number {
+  const power = 10 ** Math.floor(Math.log10(Math.max(value, 1)));
+  return [1, 2, 5, 10].map((factor) => factor * power).find((candidate) => candidate >= value) ?? value;
 }
 
-/** Draws lines of values between 0 and 1 over the same steps, with a vertical mark at each dose. */
-export function drawChart(
-  canvas: HTMLCanvasElement,
-  steps: number[],
-  lines: Line[],
-  marks: number[],
-  markColor: string,
-) {
-  const ratio = devicePixelRatio;
-  canvas.width = canvas.clientWidth * ratio;
-  canvas.height = canvas.clientHeight * ratio;
-  const g = canvas.getContext('2d');
-  if (!g) return;
-  const last = Math.max(steps.at(-1) ?? 1, 1);
-  const x = (step: number) => (step / last) * canvas.width;
-  const y = (value: number) => (1 - value) * (canvas.height - 4 * ratio) + 2 * ratio;
+/** Lines over the steps, with a vertical mark at each dose and the values under the pointer. */
+export class Chart {
+  private samples: Sample[] = [];
+  private marks: number[] = [];
+  private pointer: number | null = null;
 
-  g.fillStyle = 'rgb(255 255 255 / 0.12)';
-  for (const level of [0, 0.5, 1]) g.fillRect(0, y(level), canvas.width, ratio);
-  g.fillStyle = markColor;
-  for (const mark of marks) g.fillRect(x(mark), 0, 1.5 * ratio, canvas.height);
-  g.lineWidth = 2 * ratio;
-  g.lineJoin = 'round';
-  for (const { values, color } of lines) {
-    g.strokeStyle = color;
-    g.beginPath();
-    for (const [i, value] of values.entries()) g.lineTo(x(steps[i] ?? 0), y(value));
-    g.stroke();
+  constructor(
+    private readonly canvas: HTMLCanvasElement,
+    private readonly options: Options,
+  ) {
+    canvas.addEventListener('pointermove', (event) => {
+      this.pointer = event.offsetX;
+      this.draw();
+    });
+    canvas.addEventListener('pointerleave', () => {
+      this.pointer = null;
+      element('tip').hidden = true;
+      this.draw();
+    });
+    new ResizeObserver(() => this.draw()).observe(canvas);
+  }
+
+  show(samples: Sample[], marks: number[]) {
+    this.samples = samples;
+    this.marks = marks;
+    this.draw();
+  }
+
+  private draw() {
+    const { canvas, samples } = this;
+    const { series, format, max } = this.options;
+    const { clientWidth: width, clientHeight: height } = canvas;
+    const g = canvas.getContext('2d');
+    if (!g || width === 0) return;
+    canvas.width = width * devicePixelRatio;
+    canvas.height = height * devicePixelRatio;
+    g.scale(devicePixelRatio, devicePixelRatio);
+    const style = getComputedStyle(canvas);
+    const color = (name: string) => style.getPropertyValue(name);
+    const last = Math.max(samples.at(-1)?.step ?? 0, 1);
+    const top = max ?? roundUp(Math.max(1, ...samples.flatMap((sample) => series.map(({ read }) => read(sample)))));
+    const x = (step: number) => LEFT + (step / last) * (width - LEFT - RIGHT);
+    const y = (value: number) => TOP + (1 - value / top) * (height - TOP - BOTTOM);
+
+    g.font = `12px ${style.fontFamily}`;
+    g.textBaseline = 'middle';
+    for (const level of [0, top / 2, top]) {
+      g.fillStyle = color('--line');
+      g.fillRect(LEFT, y(level), width - LEFT - RIGHT, 1);
+      g.fillStyle = color('--quiet');
+      g.textAlign = 'right';
+      g.fillText(format(level), LEFT - 6, y(level));
+    }
+    const gap = roundUp(last / 4);
+    for (let step = 0; step <= last; step += gap) {
+      const atEnd = x(step) > width - 24;
+      g.textAlign = step === 0 ? 'left' : atEnd ? 'right' : 'center';
+      g.fillText(number.format(step), atEnd ? width : x(step), height - 7);
+    }
+    g.fillStyle = color('--poison');
+    for (const mark of this.marks) g.fillRect(x(mark), TOP, 1.5, height - TOP - BOTTOM);
+    g.lineWidth = 2;
+    g.lineJoin = 'round';
+    for (const { color: name, read } of series.toReversed()) {
+      g.strokeStyle = color(name);
+      g.beginPath();
+      for (const sample of samples) g.lineTo(x(sample.step), y(read(sample)));
+      g.stroke();
+    }
+    if (this.pointer === null) return;
+    const step = ((this.pointer - LEFT) / (width - LEFT - RIGHT)) * last;
+    const [first, ...others] = samples;
+    if (!first) return;
+    const near = others.reduce((a, b) => (Math.abs(b.step - step) < Math.abs(a.step - step) ? b : a), first);
+    g.fillStyle = color('--text');
+    g.fillRect(x(near.step), TOP, 1, height - TOP - BOTTOM);
+    this.tell(near, x(near.step));
+  }
+
+  private tell(sample: Sample, x: number) {
+    const tip = element('tip');
+    const values = this.options.series.map(({ name, read }) => `${name}: ${this.options.format(read(sample))}`);
+    tip.textContent = [`Passo ${number.format(sample.step)}`, ...values].join('\n');
+    tip.hidden = false;
+    const box = this.canvas.getBoundingClientRect();
+    tip.style.left = `${Math.max(8, Math.min(box.left + x + 12, innerWidth - tip.offsetWidth - 8))}px`;
+    tip.style.top = `${Math.max(8, box.top - tip.offsetHeight - 4)}px`;
   }
 }

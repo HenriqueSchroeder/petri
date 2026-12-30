@@ -1,36 +1,51 @@
 @import "@fontsource-variable/atkinson-hyperlegible-next";
 
-/* Yellow always means resistance and violet always means poison. Everything else stays neutral. */
+/* Yellow always means resistance and violet always means poison. The light of the page comes from the dish. */
 :root {
   color-scheme: dark;
-  --room: #0d0f12;
-  --panel: #15181d;
-  --line: #2a2e36;
-  --control: #20242b;
-  --text: #eceef0;
-  --quiet: #a7adb6;
-  --faint: #666d78;
-  --resistant: #e3c53c;
-  --poison: #a86bd1;
-  --push: #dfe3e8;
-  --pull: #e0815a;
+  --room: #07131a;
+  --panel: #0c1d26;
+  --control: #15303c;
+  --line: #25434f;
+  --edge: #6d8b96;
+  --field: #081820;
+  --text: #eef5f4;
+  --quiet: #a9bec5;
+  --faint: #6d8791;
+  --resistant: #edcb3f;
+  --poison: #b97fe6;
+  --brain: #7fd8b0;
+  --push: #e6eef0;
+  --pull: #ee8d63;
+  --wrong: #ffab91;
+  --bench: clamp(430px, 34vw, 520px);
   font:
-    15px / 1.45 "Atkinson Hyperlegible Next Variable",
+    16px / 1.45 "Atkinson Hyperlegible Next Variable",
     system-ui,
     sans-serif;
 }
-* {
+*,
+::before,
+::after {
   box-sizing: border-box;
 }
-[hidden] {
+[hidden],
+html[data-level="simple"] .advanced,
+html[data-level="advanced"] .simple {
   /* biome-ignore lint/complexity/noImportantStyles: hidden must win over any display rule. */
   display: none !important;
+}
+.hidden {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
 }
 body {
   margin: 0;
   height: 100dvh;
-  display: grid;
-  grid-template-columns: 1fr 320px;
+  overflow: hidden;
   background: var(--room);
   color: var(--text);
 }
@@ -40,138 +55,150 @@ h3,
 p,
 dl,
 dd,
-figure {
-  margin: 0;
-}
+ol,
+ul,
+figure,
 fieldset {
-  border: 0;
   margin: 0;
   padding: 0;
+  border: 0;
   min-width: 0;
+}
+h1 {
+  font-size: 50px;
+  line-height: 1;
+  font-weight: 750;
+  letter-spacing: -0.025em;
+}
+h2 {
+  font-size: 20px;
+  line-height: 1.2;
+}
+h3 {
+  font-size: 17px;
+  line-height: 1.25;
+}
+a {
+  color: inherit;
+  text-underline-offset: 3px;
 }
 legend,
 label,
-dt,
-.lines,
-.hint,
-.plate,
-#bench p {
-  color: var(--quiet);
-  font-size: 13.5px;
+small,
+caption,
+.note,
+#reading p {
   padding: 0;
+  font-size: 14px;
+  color: var(--quiet);
 }
 legend {
-  margin-bottom: 6px;
-}
-a {
-  color: var(--text);
+  margin-bottom: 5px;
 }
 
-button {
+button,
+input,
+select,
+textarea {
   font: inherit;
   color: inherit;
+}
+button {
+  min-height: 40px;
+  padding: 8px 14px;
   background: var(--control);
   border: 1px solid var(--line);
-  border-radius: 5px;
-  padding: 8px 10px;
+  border-radius: 8px;
   cursor: pointer;
 }
 button:hover {
-  border-color: #59606c;
+  border-color: var(--edge);
 }
-button[aria-pressed="true"] {
+button[aria-pressed="true"],
+button.primary {
   background: var(--text);
   border-color: var(--text);
-  color: #14171b;
+  color: #0a1a22;
 }
-#dish:focus-visible {
-  outline-offset: -3px;
+button.primary,
+button.poison {
+  font-weight: 700;
 }
-:is(button, input, a, canvas, summary):focus-visible {
-  outline: 2px solid var(--text);
-  outline-offset: 2px;
+button.poison {
+  background: #7d3fb0;
+  border-color: #7d3fb0;
+  color: #fff;
 }
-input[type="range"] {
+button.poison:hover {
+  background: #8d4cc2;
+}
+input:not([type="range"], [type="radio"], [type="checkbox"]),
+select,
+textarea {
   width: 100%;
-  margin: 6px 0 0;
+  min-height: 38px;
+  padding: 6px 10px;
+  background: var(--field);
+  border: 1px solid #55737f;
+  border-radius: 6px;
+}
+textarea {
+  display: block;
+  resize: vertical;
+}
+input:is([type="range"], [type="radio"], [type="checkbox"]) {
   accent-color: var(--text);
 }
+:is(button, input, select, textarea, a, summary, canvas):focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 2px;
+  box-shadow: 0 0 0 7px var(--room);
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
 .segments button {
-  border-radius: 0;
-  margin-left: -1px;
-  padding: 6px 11px;
-}
-.segments button:first-of-type {
-  border-radius: 5px 0 0 5px;
-  margin-left: 0;
-}
-.segments button:last-of-type {
-  border-radius: 0 5px 5px 0;
-}
-.grid {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px;
-}
-
-#bench {
-  position: relative;
-  min-width: 0;
-  height: 100dvh;
-}
-#dish {
-  width: 100%;
-  height: 100%;
-  display: block;
-  cursor: crosshair;
-  touch-action: none;
-}
-#bench > :not(canvas) {
-  position: absolute;
-}
-#bench header {
-  top: 20px;
-  left: 24px;
-  max-width: 215px;
-}
-h1 {
-  font-size: 25px;
-  line-height: 1.1;
-  font-weight: 700;
-  letter-spacing: -0.01em;
-  margin-bottom: 8px;
-}
-#bench header button {
-  margin-top: 12px;
-}
-#reading {
-  left: 24px;
-  bottom: 20px;
-}
-#reading p {
-  margin-top: 8px;
-}
-#reading span {
+  padding: 8px 12px;
   white-space: nowrap;
 }
-#reading span + span {
-  margin-left: 12px;
+html[data-level="advanced"] #stage .segments,
+#levels {
+  display: flex;
+  flex-wrap: wrap;
 }
-#speeds {
-  right: 24px;
-  bottom: 20px;
+html[data-level="advanced"] #stage .segments button,
+#levels button {
+  flex: 1 1 auto;
+  margin-left: -1px;
+  border-radius: 0;
 }
+html[data-level="advanced"] #stage .segments button:first-of-type,
+#levels button:first-of-type {
+  margin-left: 0;
+  border-radius: 8px 0 0 8px;
+}
+html[data-level="advanced"] #stage .segments button:last-of-type,
+#levels button:last-of-type {
+  border-radius: 0 8px 8px 0;
+}
+.segments button:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
 i {
   display: inline-block;
   width: 11px;
   height: 11px;
-  border-radius: 50%;
   margin-right: 5px;
+  border-radius: 50%;
   vertical-align: -1px;
   background: var(--quiet);
 }
-p i:not(:first-child) {
-  margin-left: 12px;
+i:not(:first-child, .bar) {
+  margin-left: 10px;
 }
 i.line {
   height: 3px;
@@ -199,200 +226,6 @@ i.large-brain {
 i.dose {
   background: var(--poison);
 }
-
-aside {
-  height: 100dvh;
-  overflow-y: auto;
-  padding: 20px;
-  background: var(--panel);
-  border-left: 1px solid var(--line);
-}
-aside section {
-  padding-bottom: 20px;
-  margin-bottom: 20px;
-  border-bottom: 1px solid var(--line);
-}
-aside label {
-  display: block;
-  margin-top: 14px;
-}
-aside span,
-dd {
-  font-variant-numeric: tabular-nums;
-}
-.lead span {
-  display: block;
-  font-size: 46px;
-  line-height: 1.05;
-  font-weight: 700;
-  color: var(--resistant);
-}
-#chart {
-  width: 100%;
-  height: 96px;
-  display: block;
-  margin: 8px 0;
-}
-.lines {
-  font-size: 12px;
-  white-space: nowrap;
-}
-.lines i:not(:first-child) {
-  margin-left: 7px;
-}
-dl {
-  display: grid;
-  grid-template-columns: 1.2fr 0.8fr 1.2fr;
-  gap: 8px;
-  margin-top: 16px;
-}
-dd {
-  font-size: 18px;
-  font-weight: 600;
-}
-#flood {
-  width: 100%;
-  padding: 12px;
-  margin-bottom: 14px;
-  background: #7f44a8;
-  border-color: #7f44a8;
-  color: #fff;
-  font-weight: 650;
-}
-#flood:hover {
-  background: #8f50ba;
-}
-.plate {
-  margin-bottom: 8px;
-}
-.plate span {
-  color: var(--text);
-  font-weight: 600;
-}
-
-#tools button:last-child {
-  grid-column: 1 / -1;
-}
-#xray header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-#xray h2 {
-  font-size: 17px;
-}
-#xray header button {
-  padding: 4px 10px;
-}
-#xray p {
-  margin-top: 8px;
-}
-#xray-status,
-#xray-id,
-#xray caption,
-#xray thead,
-#xray details p {
-  color: var(--quiet);
-  font-size: 13.5px;
-}
-#xray #xray-status:empty {
-  margin: 0;
-}
-#xray-body.dead {
-  border-left: 2px solid var(--quiet);
-  padding-left: 10px;
-}
-.bars {
-  grid-template-columns: 1fr;
-  gap: 5px;
-  margin-top: 10px;
-}
-.bars div {
-  display: grid;
-  grid-template-columns: 88px 1fr;
-  align-items: center;
-}
-.bars dd {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 13.5px;
-}
-.bars span {
-  min-width: 38px;
-  text-align: right;
-}
-.bars .scale {
-  font-weight: 400;
-}
-#xray-diet {
-  background:
-    linear-gradient(
-      to right,
-      transparent calc(var(--share) * 0.97),
-      var(--text) calc(var(--share) * 0.97) calc(var(--share) * 0.97 + 3%),
-      transparent 0
-    ),
-    var(--control);
-}
-.bar {
-  --share: 0%;
-  display: block;
-  width: 100%;
-  height: 9px;
-  margin: 0;
-  border-radius: 2px;
-  background: linear-gradient(to right, var(--fill, var(--text)) var(--share), var(--control) var(--share));
-}
-.bar.resistant {
-  --fill: var(--resistant);
-  background: linear-gradient(to right, var(--fill) var(--share), var(--control) var(--share));
-}
-#xray-verdict {
-  font-weight: 600;
-}
-table {
-  width: 100%;
-  margin: 14px 0;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
-}
-caption {
-  text-align: left;
-  padding-bottom: 4px;
-}
-th {
-  font-weight: 400;
-}
-tbody th {
-  text-align: left;
-  color: var(--quiet);
-  font-size: 13.5px;
-}
-td,
-thead th {
-  text-align: right;
-}
-tr > * {
-  padding: 5px 0 5px 6px;
-  border-bottom: 1px solid var(--line);
-}
-tr > :first-child {
-  padding-left: 0;
-}
-#xray-family {
-  width: 100%;
-}
-summary {
-  margin-top: 12px;
-  cursor: pointer;
-}
-#brain {
-  display: block;
-  width: 100%;
-  height: 330px;
-  margin-top: 8px;
-}
 i.push {
   background: var(--push);
 }
@@ -400,13 +233,507 @@ i.pull {
   background: var(--pull);
 }
 
-#tree h2 {
-  font-size: 17px;
+#stage {
+  position: relative;
+  height: 100dvh;
+  overflow: hidden;
 }
+#dish,
+#glow {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+#glow {
+  filter: blur(50px) saturate(1.3);
+  opacity: 0.55;
+  pointer-events: none;
+}
+#dish {
+  cursor: crosshair;
+  touch-action: none;
+}
+#dish:focus-visible {
+  outline-offset: -3px;
+  box-shadow: none;
+}
+#frame {
+  position: absolute;
+  inset: 16px 280px;
+  pointer-events: none;
+}
+#hint {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  translate: -50% -50%;
+  width: max-content;
+  max-width: 86%;
+  padding: 12px 20px;
+  background: #04090c;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+  pointer-events: none;
+}
+#hint:empty {
+  display: none;
+}
+
+/* The dish fills the window when zoomed, so whatever sits over it brings its own background. */
+[data-zoomed] :is(header, #levels, #readout, #bottom),
+[data-zoomed] #actions,
+html[data-level="advanced"] [data-zoomed] :is(#reading, #speeds, #toolbox) {
+  background: rgb(7 19 26 / 0.86);
+  border-radius: 12px;
+  box-shadow: 0 0 0 10px rgb(7 19 26 / 0.86);
+}
+
+/* Simple: the controls sit in the corners that a circle leaves empty. */
+#left,
+#right {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 24px;
+  width: 262px;
+  padding: 28px 0;
+  pointer-events: none;
+}
+:is(#left, #right) > * {
+  pointer-events: auto;
+}
+#left {
+  left: 32px;
+}
+#right {
+  right: 32px;
+}
+#stage header p.simple {
+  margin-top: 14px;
+  font-size: 18px;
+  color: var(--quiet);
+  text-wrap: pretty;
+}
+#actions {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+}
+#actions > button {
+  padding: 12px 16px;
+  font-size: 17px;
+  text-align: left;
+}
+html[data-level="simple"] #more[aria-expanded="false"] + #toolbox {
+  display: none;
+}
+html[data-level="simple"] :is(#tools, #views, #speeds) {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 5px;
+}
+html[data-level="simple"] #stage .segments legend {
+  float: left; /* inside the fieldset, so the grid can hold it */
+  grid-column: 1 / -1;
+  margin: 0;
+}
+html[data-level="simple"] :is(#tools button:first-of-type, #views button:last-of-type) {
+  grid-column: 1 / -1;
+}
+#brush {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 8px;
+  white-space: nowrap;
+}
+#radius {
+  flex: 1;
+  min-width: 60px;
+}
+.links {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+.links button {
+  min-height: 32px;
+  padding: 0;
+  background: none;
+  border: 0;
+  color: var(--quiet);
+  font-size: 15px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+}
+.links button:hover {
+  color: var(--text);
+}
+#top {
+  display: grid;
+  justify-items: end;
+  gap: 26px;
+}
+#readout {
+  text-align: right;
+  color: var(--quiet);
+}
+#readout b {
+  display: block;
+  font-size: 58px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  color: var(--resistant);
+}
+#bottom {
+  display: grid;
+  gap: 14px;
+}
+#reading p {
+  margin-top: 6px;
+  min-height: 21px;
+}
+[data-measure] {
+  font-variant-numeric: tabular-nums;
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: 130px;
+}
+.chart.small {
+  height: 96px;
+}
+#mini-chart {
+  width: 236px;
+  height: 92px;
+  margin-top: 10px;
+}
+#tip {
+  position: fixed;
+  z-index: 5;
+  padding: 8px 11px;
+  background: #04090c;
+  border: 1px solid var(--edge);
+  border-radius: 8px;
+  font-size: 14px;
+  white-space: pre-line;
+  pointer-events: none;
+}
+
+/* Advanced: the dish moves aside and a bench opens next to it. */
+html[data-level="advanced"] body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--bench);
+}
+html[data-level="advanced"] #stage {
+  display: grid;
+  grid-template: auto minmax(0, 1fr) auto / 1fr auto auto;
+  align-items: end;
+  gap: 14px 16px;
+  padding: 16px 20px;
+}
+html[data-level="advanced"] :is(#left, #right, #actions, #top, #bottom) {
+  display: contents;
+}
+html[data-level="advanced"] #stage > :is(#left, #right) * {
+  pointer-events: auto;
+}
+html[data-level="advanced"] #stage header {
+  grid-area: 1 / 1;
+  align-self: start;
+  justify-self: start;
+  z-index: 1;
+}
+html[data-level="advanced"] #stage header p {
+  font-size: 14px;
+  color: var(--quiet);
+}
+html[data-level="advanced"] h1 {
+  font-size: 19px;
+  line-height: 1.2;
+  letter-spacing: 0;
+}
+html[data-level="advanced"] #reading {
+  grid-area: 1 / 1 / 2 / -1;
+  justify-self: end;
+  z-index: 1;
+}
+html[data-level="advanced"] #frame {
+  position: static;
+  grid-area: 2 / 1 / 3 / -1;
+  align-self: stretch;
+}
+html[data-level="advanced"] #toolbox {
+  display: block;
+  grid-area: 3 / 1;
+  justify-self: start;
+  z-index: 1;
+}
+html[data-level="advanced"] #speeds {
+  grid-area: 3 / 2;
+  z-index: 1;
+}
+html[data-level="advanced"] #flood {
+  grid-area: 3 / 3;
+  z-index: 1;
+  padding: 8px 14px;
+  font-size: 16px;
+}
+html[data-level="advanced"] #levels {
+  position: fixed;
+  z-index: 2;
+  top: 14px;
+  right: 24px;
+  width: calc(var(--bench) - 48px);
+  background: none;
+  box-shadow: none;
+}
+#bench {
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  height: 100dvh;
+  padding-top: 58px;
+  background: var(--panel);
+  border-left: 1px solid var(--line);
+}
+#tabs {
+  display: flex;
+  margin: 0 24px;
+}
+#tabs button {
+  flex: 1;
+  min-height: 46px;
+  padding: 10px 6px;
+  background: none;
+  border: 0;
+  border-bottom: 3px solid transparent;
+  border-radius: 0;
+  color: var(--quiet);
+  white-space: nowrap;
+}
+#tabs button:hover,
+#tabs button[aria-selected="true"] {
+  color: var(--text);
+}
+#tabs button[aria-selected="true"] {
+  border-color: var(--text);
+  font-weight: 700;
+}
+#panels {
+  overflow-y: auto;
+  padding: 20px 24px 28px;
+  border-top: 1px solid var(--line);
+}
+#panels section {
+  margin-top: 26px;
+}
+#panels section > h3 {
+  margin-bottom: 8px;
+}
+
+#setup fieldset + fieldset {
+  margin-top: 18px;
+}
+#setup legend {
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--text);
+}
+.field {
+  display: grid;
+  grid-template-columns: 1fr 132px;
+  gap: 0 12px;
+  align-items: center;
+  padding: 6px 0;
+}
+.field label {
+  font-size: 15px;
+  color: var(--text);
+}
+.field small {
+  grid-column: 1 / -1;
+  line-height: 1.35;
+}
+.field input {
+  text-align: right;
+}
+.field .changed {
+  border: 2px solid #fff;
+}
+.field [aria-invalid="true"] {
+  border-color: var(--wrong);
+}
+.field [aria-invalid="true"] ~ small,
+[role="alert"] {
+  color: var(--wrong);
+}
+#dose-form {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr 1.3fr;
+  gap: 8px;
+  align-items: end;
+}
+#dose-form label {
+  display: grid;
+  font-size: 13px;
+  white-space: nowrap;
+}
+#dose-form button {
+  grid-column: 1 / -1;
+}
+#dose-status {
+  margin: 8px 0;
+  font-size: 14px;
+  color: var(--quiet);
+}
+#doses {
+  max-height: 190px;
+  margin-bottom: 8px;
+  overflow-y: auto;
+  list-style: none;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+#doses li {
+  display: grid;
+  grid-template-columns: 1fr 1fr auto;
+  align-items: center;
+  height: 38px;
+  border-bottom: 1px solid var(--line);
+}
+#doses button {
+  min-height: 28px;
+  padding: 1px 9px;
+  font-size: 14px;
+}
+#doses button:focus-visible {
+  outline-offset: -2px;
+  box-shadow: none;
+}
+#apply {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 14px;
+}
+#apply p {
+  flex: 1 1 100%;
+  font-size: 14px;
+  color: var(--quiet);
+}
+#apply.pending {
+  position: sticky;
+  bottom: -28px; /* over the padding of the panel */
+  z-index: 1;
+  padding: 10px 0 14px;
+  background: var(--panel);
+  border-top: 1px solid var(--line);
+}
+#apply.pending p {
+  color: var(--text);
+  font-weight: 700;
+}
+#panel-setup section label {
+  display: block;
+  margin-top: 14px;
+}
+#copy {
+  display: flex;
+  gap: 8px;
+  margin: 5px 0;
+}
+#link {
+  flex: 1;
+  min-width: 0;
+  font-size: 14px;
+  text-overflow: ellipsis;
+}
+
+#facts {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+#facts dt {
+  font-size: 14px;
+  color: var(--quiet);
+}
+#facts dd {
+  font-size: 21px;
+  font-weight: 700;
+}
+#facts [data-measure="tolerance"] {
+  color: var(--resistant);
+}
+#brain-sizes {
+  display: grid;
+  grid-template-columns: repeat(8, 1fr);
+  gap: 4px;
+  list-style: none;
+  text-align: center;
+  font-size: 13px;
+}
+#brain-sizes li {
+  display: flex;
+  flex-direction: column;
+  justify-content: end;
+  height: 118px;
+}
+#brain-sizes i {
+  --share: 0;
+  width: auto;
+  height: calc(var(--share) * 74px);
+  margin: 0;
+  border-radius: 4px 4px 0 0;
+  background: var(--brain);
+}
+#brain-sizes b {
+  padding-top: 2px;
+  border-top: 1px solid var(--line);
+  font-weight: 400;
+  color: var(--quiet);
+}
+#export-note {
+  margin-bottom: 8px;
+}
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+}
+caption {
+  text-align: left;
+}
+th {
+  font-weight: 400;
+  font-size: 14px;
+  color: var(--quiet);
+}
+tr > * {
+  padding: 6px 0 6px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+}
+tr > :first-child {
+  padding-left: 0;
+  text-align: left;
+}
+
 #tree-note {
   margin-top: 4px;
   color: var(--quiet);
-  font-size: 13.5px;
+  font-size: 14px;
 }
 #branches {
   position: relative;
@@ -420,103 +747,279 @@ i.pull {
   pointer-events: none;
 }
 #tree-rows {
-  margin: 0;
-  padding: 0;
   list-style: none;
 }
 #tree-rows button {
   display: grid;
   grid-template-columns: 1fr 48px;
+  align-items: center;
   width: 100%;
   height: 26px;
+  min-height: 0;
   padding: 0 4px;
   border: 0;
-  border-radius: 3px;
-  align-items: center;
+  border-radius: 4px;
   background: none;
   text-align: right;
-  font-size: 13.5px;
+  font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
 #tree-rows button:not([aria-disabled="true"]):hover {
   background: var(--control);
 }
 #tree-rows button[aria-pressed="true"] {
-  background: var(--line);
+  background: #2b4d5b;
   color: var(--text);
-  font-weight: 600;
+  font-weight: 700;
 }
 #tree-rows button[aria-disabled="true"] {
   color: var(--quiet);
   cursor: default;
 }
+#tree-rows button:focus-visible {
+  outline-offset: -2px;
+  box-shadow: none;
+}
+
+#suggestion {
+  display: grid;
+  justify-items: start;
+  gap: 9px;
+  margin-top: 12px;
+}
+#suggestion label:not([for]) {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 30px;
+  margin-right: 14px;
+  font-size: 15px;
+  color: var(--text);
+}
+#suggestion :is([type="radio"], [type="checkbox"]) {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+}
+#suggestion-error:empty {
+  display: none;
+}
+.public {
+  padding: 10px 12px;
+  background: var(--control);
+  border-radius: 8px;
+  font-size: 15px;
+}
+
+#xray {
+  position: fixed;
+  z-index: 3;
+  inset: 16px auto 16px 16px;
+  width: 372px;
+  padding: 18px 20px;
+  overflow-y: auto;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+html[data-level="advanced"] #xray {
+  inset: 0 0 0 auto;
+  width: var(--bench);
+  padding: 18px 24px;
+  border-width: 0 0 0 1px;
+  border-radius: 0;
+}
+#xray header,
+dialog header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+#xray header {
+  position: sticky;
+  top: -18px; /* over the padding of the panel */
+  z-index: 1;
+  margin: -18px 0 0;
+  padding: 18px 0 8px;
+  background: var(--panel);
+}
+#xray-status {
+  margin-top: 8px;
+  padding: 8px 12px;
+  background: var(--control);
+  border-radius: 8px;
+}
+#xray-status:empty {
+  display: none;
+}
+.portrait {
+  display: grid;
+  grid-template-columns: 104px 1fr;
+  gap: 14px;
+  align-items: center;
+  margin: 14px 0;
+}
+#portrait {
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 3px #7f949c;
+}
+.dead #portrait {
+  filter: grayscale(1) brightness(0.7);
+}
+#xray-verdict {
+  font-size: 18px;
+  line-height: 1.3;
+  font-weight: 700;
+}
+#xray-id {
+  margin-top: 5px;
+  color: var(--quiet);
+  font-size: 14px;
+}
+.bars {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 14px;
+  font-size: 15px;
+}
+.bars > div {
+  display: grid;
+  grid-template-columns: 92px 1fr;
+  align-items: center;
+}
+.bars dt {
+  color: var(--quiet);
+}
+.bars dd {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.bars span {
+  min-width: 42px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.bars .scale {
+  font-size: 14px;
+}
+.bar {
+  --share: 0%;
+  flex: 1;
+  height: 9px;
+  margin: 0;
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--fill, var(--text)) var(--share), var(--line) 0);
+}
+.bar.resistant {
+  --fill: var(--resistant);
+  background: linear-gradient(to right, var(--fill) var(--share), var(--line) 0);
+}
+#xray-diet {
+  background:
+    linear-gradient(
+      to right,
+      transparent calc(var(--share) * 0.97),
+      var(--text) calc(var(--share) * 0.97) calc(var(--share) * 0.97 + 3%),
+      transparent 0
+    ),
+    var(--line);
+}
+#xray-family {
+  width: 100%;
+  margin-bottom: 14px;
+}
+summary {
+  margin-top: 6px;
+  padding: 9px 0;
+  cursor: pointer;
+}
+details p {
+  color: var(--quiet);
+  font-size: 14px;
+}
+#brain {
+  display: block;
+  width: 100%;
+  height: 330px;
+}
 
 dialog {
-  width: min(720px, 100vw - 24px);
-  max-height: min(860px, 100dvh - 24px);
+  width: min(760px, 100vw - 24px);
+  max-height: min(880px, 100dvh - 24px);
   padding: 0;
   overflow-y: auto;
   background: var(--panel);
   color: var(--text);
   border: 1px solid var(--line);
-  border-radius: 8px;
+  border-radius: 14px;
 }
 dialog::backdrop {
-  background: rgb(5 6 8 / 0.72);
+  background: rgb(3 8 11 / 0.78);
 }
 dialog header {
   position: sticky;
   top: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px 16px;
-  flex-wrap: wrap;
+  z-index: 1;
   padding: 16px 28px;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
 }
-h2 {
-  font-size: 19px;
+dialog article {
+  padding: 22px 28px 32px;
 }
-.lead h2 {
-  font-size: 15px;
-  font-weight: 400;
+#suggest-dialog[open] {
+  position: fixed;
+  max-width: 540px;
+  padding: 24px 28px 28px;
 }
-dialog header form {
-  margin-left: auto;
-}
-.hidden {
+#suggest-dialog > [method="dialog"] {
   position: absolute;
-  clip-path: inset(50%);
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
+  top: 16px;
+  right: 20px;
 }
 article {
-  padding: 8px 28px 32px;
-  font-size: 16.5px;
+  font-size: 17px;
   line-height: 1.6;
 }
 article h3 {
-  font-size: 18px;
-  margin: 26px 0 6px;
+  margin: 28px 0 6px;
+  font-size: 19px;
+}
+article > h3:first-child {
+  margin-top: 0;
 }
 article p + p {
   margin-top: 10px;
 }
 article ol {
-  margin: 0;
   padding-left: 22px;
 }
 article li {
   margin: 4px 0;
 }
+article dt {
+  margin-top: 8px;
+  font-weight: 700;
+}
+article dd {
+  color: var(--quiet);
+}
+article dl + p {
+  margin-top: 16px;
+}
+#open-method {
+  margin-top: 12px;
+}
 pre {
   overflow-x: auto;
   margin: 10px 0;
   padding: 14px 16px;
-  background: var(--room);
-  border-radius: 5px;
+  background: #050f14;
+  border-radius: 8px;
   font:
     13px / 1.5 ui-monospace,
     monospace;
@@ -524,128 +1027,255 @@ pre {
 .story {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 14px;
+  gap: 12px;
   margin: 12px 0;
 }
 .story img {
+  border-radius: 50%;
+  display: block;
   width: 100%;
   height: auto;
-  display: block;
 }
 figcaption {
+  margin-top: 6px;
   color: var(--quiet);
   font-size: 14px;
   line-height: 1.35;
-  margin-top: 6px;
 }
-
 #error {
   position: fixed;
   inset: 0;
-  z-index: 1;
+  z-index: 6;
   display: grid;
   place-content: center;
   padding: 32px max(32px, 50vw - 290px);
   background: var(--room);
+  color: var(--text);
   text-align: center;
   font-size: 18px;
 }
 
-/* Text over the dish needs its own background: the cells behind it can be any color. */
-@media (width > 1080px) and (height > 620px) {
-  #bench > :not(canvas) {
-    padding: 12px 14px;
-    background: rgb(13 15 18 / 0.88);
-    border-radius: 8px;
+@media (width > 760px) {
+  html[data-level="simple"] body:has(> #xray:not([hidden])) #frame {
+    left: 400px;
+    right: 290px;
   }
-  #bench header {
-    max-width: 243px;
-  }
-  /* A floated legend sits inside its fieldset, so the background covers it too. */
-  #speeds legend {
-    float: left;
-    width: 100%;
-    contain: inline-size;
+  html[data-level="simple"] body:has(> #xray:not([hidden])) #left {
+    visibility: hidden;
   }
 }
-@media (max-width: 1080px), (max-height: 620px) {
-  body {
-    grid-template-columns: 1fr 290px;
+@media (760px < width <= 1360px) {
+  #left,
+  #right {
+    width: 232px;
   }
-  #bench {
-    display: grid;
-    grid-template: auto 1fr auto / 1fr auto;
-    gap: 12px 16px;
-    padding: 16px;
+  #frame {
+    inset-inline: 240px;
   }
-  #bench > :not(canvas) {
-    position: static;
+  html[data-level="simple"] h1 {
+    font-size: 40px;
   }
-  #bench header {
-    max-width: none;
-    grid-column: 1 / -1;
-    order: -1;
+  #stage header p.simple {
+    font-size: 17px;
   }
-  #dish {
-    grid-column: 1 / -1;
-    min-height: 0;
+  .links button {
+    font-size: 14px;
   }
-  #speeds {
-    align-self: start;
+  #mini-chart {
+    width: 232px;
   }
-  #views {
+  html[data-level="advanced"] #stage {
+    grid-template: auto minmax(0, 1fr) auto auto / 1fr auto;
+    gap: 14px;
+  }
+  html[data-level="advanced"] #speeds {
+    grid-area: 3 / 1;
+    justify-self: start;
+  }
+  html[data-level="advanced"] #flood {
+    grid-area: 3 / 2;
+  }
+  html[data-level="advanced"] #toolbox {
     display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
+    align-items: end;
+    gap: 16px;
+    grid-area: 4 / 1 / 5 / -1;
   }
-  #views button {
+  html[data-level="advanced"] #brush {
+    flex-direction: column;
+    align-items: start;
+    gap: 6px;
     margin: 0;
-    border-radius: 5px;
   }
 }
-@media (max-width: 760px) {
-  body {
+@media (760px < width <= 1100px) {
+  #frame {
+    inset-inline: 272px;
+  }
+  html[data-level="simple"] body:has(> #xray:not([hidden])) #frame {
+    right: 16px;
+  }
+  html[data-level="simple"] body:has(> #xray:not([hidden])) #right {
+    display: none;
+  }
+  html[data-level="advanced"] #stage {
+    grid-template: auto auto minmax(0, 1fr) auto auto / 1fr auto;
+  }
+  html[data-level="advanced"] #reading {
+    grid-area: 2 / 1 / 3 / -1;
+    justify-self: start;
+  }
+  html[data-level="advanced"] #frame {
+    grid-row: 3;
+  }
+  html[data-level="advanced"] :is(#speeds, #flood) {
+    grid-row: 4;
+  }
+  html[data-level="advanced"] #toolbox {
+    grid-row: 5;
+  }
+}
+@media (width > 760px) and (height <= 680px) {
+  #left,
+  #right {
+    padding: 20px 0;
+  }
+  #mini-chart {
+    display: none;
+  }
+  #left:has(#more[aria-expanded="true"]) header p {
+    display: none;
+  }
+}
+
+@media (width <= 760px) {
+  html body,
+  html[data-level="advanced"] body {
     display: flex;
     flex-direction: column;
     height: auto;
+    overflow: visible;
   }
-  #bench {
+  html[data-level] :is(#stage, #left, #right, #top, #bottom) {
     display: contents;
+  }
+  #glow,
+  #frame,
+  #readout {
+    display: none;
+  }
+  button {
+    min-height: 44px;
+  }
+  input:not([type="range"], [type="radio"], [type="checkbox"]),
+  select,
+  textarea {
+    font-size: 16px; /* smaller text makes iOS zoom into the field */
+  }
+  #stage header,
+  #actions,
+  #reading,
+  #speeds,
+  html[data-level="advanced"] #stage :is(#reading, #speeds, #toolbox) {
+    margin: 0 18px 16px;
+    background: none;
+    box-shadow: none;
+  }
+  html[data-level] #levels {
+    position: static;
+    order: -3;
+    width: auto;
+    margin: 14px 18px 0;
   }
   /* The dish stays in view while the controls scroll under it. */
   #dish {
     position: sticky;
-    top: 0;
-    z-index: 1;
+    inset: 0 auto auto;
+    z-index: 2;
+    order: -1;
     flex: none;
-    height: min(100vw, 46dvh);
+    height: min(100vw, 52dvh);
+    margin: 8px 0;
     background: var(--room);
   }
-  #bench header,
-  #reading,
-  #speeds {
-    padding: 14px 20px 0;
+  html[data-level="advanced"] #dish {
+    height: min(100vw, 40dvh);
   }
-  #speeds {
-    order: 1;
-    margin-top: 16px;
-    padding: 0 20px 20px;
+  html[data-level="advanced"] #stage header {
+    order: -2;
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    align-self: stretch;
+    margin: 12px 18px 0;
   }
-  .segments button {
-    padding: 9px 11px;
+  #hint {
+    position: fixed;
+    z-index: 3;
+    top: 30dvh;
   }
-  #xray {
-    scroll-margin-top: min(100vw, 46dvh);
+  html[data-level="simple"] h1 {
+    font-size: 34px;
   }
-  aside {
-    order: 2;
+  #stage header p.simple {
+    margin-top: 6px;
+  }
+  html[data-level="simple"] #views {
+    grid-template-columns: repeat(3, 1fr);
+  }
+  html[data-level="simple"] #views button:last-of-type {
+    grid-column: auto;
+  }
+  html[data-level="simple"] #speeds {
+    grid-template-columns: repeat(4, 1fr);
+  }
+  html[data-level] .segments button {
+    padding: 8px 5px;
+    font-size: 15px;
+  }
+  html[data-level="advanced"] #flood {
+    margin: 0 18px 16px;
+  }
+  #bench {
+    display: block;
     height: auto;
+    padding: 0;
+    border: 0;
+  }
+  #tabs {
+    margin: 0 8px;
+  }
+  #tabs button {
+    padding: 10px 2px;
+    font-size: 15px;
+  }
+  #panels {
+    padding: 18px;
     overflow: visible;
-    border-left: 0;
-    border-top: 1px solid var(--line);
+  }
+  #apply.pending {
+    bottom: 0;
+  }
+  #dose-form {
+    grid-template-columns: 1fr 1fr;
+  }
+  :is(#doses, #tree-rows) button {
+    min-height: 0;
+  }
+  html[data-level] #xray {
+    inset: auto 0 0;
+    width: auto;
+    max-height: 46dvh;
+    padding: 14px 18px 24px;
+    border-width: 1px 0 0;
+    border-radius: 16px 16px 0 0;
+  }
+  body:has(> #xray:not([hidden])) {
+    padding-bottom: 46dvh;
   }
   dialog header,
-  article {
+  dialog article,
+  #suggest-dialog {
     padding-inline: 18px;
   }
 }

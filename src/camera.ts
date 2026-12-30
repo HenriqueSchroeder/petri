@@ -1,14 +1,16 @@
 export type Point = { x: number; y: number };
-export type Viewport = { width: number; height: number };
+export type Frame = Point & { width: number; height: number };
 
 const MARGIN = 26;
 export const MAX_ZOOM = 24;
 
-/** Maps canvas pixels to dish cells. Zoom 1 fits the whole dish. */
+/** Maps canvas pixels to dish cells. Zoom 1 fits the whole dish in the frame, and zooming in fills the canvas around it. */
 export class Camera {
   x: number;
   y: number;
   zoom = 1;
+  /** The part of the canvas that no control covers, in pixels. */
+  frame: Frame = { x: 0, y: 0, width: 1, height: 1 };
 
   constructor(private readonly size: number) {
     this.x = this.y = size / 2;
@@ -19,28 +21,29 @@ export class Camera {
     this.x = this.y = this.size / 2;
   }
 
-  scale({ width, height }: Viewport): number {
-    return (Math.min(width, height) / (this.size + MARGIN)) * this.zoom;
+  get scale(): number {
+    return (Math.min(this.frame.width, this.frame.height) / (this.size + MARGIN)) * this.zoom;
   }
 
-  toDish(pixel: Point, viewport: Viewport): Point {
-    const scale = this.scale(viewport);
-    return {
-      x: (pixel.x - viewport.width / 2) / scale + this.x,
-      y: (pixel.y - viewport.height / 2) / scale + this.y,
-    };
+  get center(): Point {
+    const { x, y, width, height } = this.frame;
+    return { x: x + width / 2, y: y + height / 2 };
   }
 
-  pan(dx: number, dy: number, viewport: Viewport) {
-    const scale = this.scale(viewport);
-    this.moveTo(this.x - dx / scale, this.y - dy / scale);
+  toDish(pixel: Point): Point {
+    const { scale, center } = this;
+    return { x: (pixel.x - center.x) / scale + this.x, y: (pixel.y - center.y) / scale + this.y };
+  }
+
+  pan(dx: number, dy: number) {
+    this.moveTo(this.x - dx / this.scale, this.y - dy / this.scale);
   }
 
   /** Zooms while keeping the dish point under `pixel` in place. */
-  zoomAt(pixel: Point, factor: number, viewport: Viewport) {
-    const before = this.toDish(pixel, viewport);
+  zoomAt(pixel: Point, factor: number) {
+    const before = this.toDish(pixel);
     this.zoom = Math.min(Math.max(this.zoom * factor, 1), MAX_ZOOM);
-    const after = this.toDish(pixel, viewport);
+    const after = this.toDish(pixel);
     this.moveTo(this.x + before.x - after.x, this.y + before.y - after.y);
   }
 

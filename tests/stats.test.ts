@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { History } from '../src/chart';
+import { History } from '../src/history';
 import { parseStats, STATS_WORDS } from '../src/stats';
 
 test('an empty dish reports zeros instead of NaN', () => {

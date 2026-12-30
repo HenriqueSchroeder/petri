@@ -1,5 +1,6 @@
 import { element } from './dom';
 import type { Families } from './families';
+import { percent } from './format';
 import { type Branch, Lineage } from './lineage';
 import type { Simulation } from './simulation';
 
@@ -7,7 +8,6 @@ const CENSUS_EVERY = 100;
 const MAX_ROWS = 12;
 const ROW = 26; // px, the same as in the style sheet
 const LABELS = 128; // px kept for names and shares
-const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 0 });
 
 export type Row = { branch: Branch; start: number; parent: Row | null };
 
@@ -176,6 +176,7 @@ export class FamilyTree {
     const { clientWidth: width, clientHeight: height } = canvas;
     const g = canvas.getContext('2d');
     if (!g) return;
+    if (width === 0) return; // its tab is closed
     canvas.width = width * devicePixelRatio;
     canvas.height = height * devicePixelRatio;
     if (this.rows.length === 0) return;

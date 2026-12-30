@@ -2,14 +2,13 @@ import { type Place, type Probe, think } from './brain';
 import { drawBrain } from './brain-chart';
 import { element } from './dom';
 import type { Families } from './families';
+import { number, percent } from './format';
 import type { Simulation } from './simulation';
 
 const POISON = 0.6; // the same as poisoning the whole dish
 const RESISTS = 0.6;
 const REACTION = 0.2; // a smaller change is not worth calling a reaction
 const MAX_ENERGY = 2;
-const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 0 });
-const number = new Intl.NumberFormat('pt-BR');
 
 function dietName(diet: number): string {
   if (diet > 0.2) return 'Açúcar';
@@ -82,7 +81,6 @@ export class Xray {
     this.alive = false;
     this.dimFamily();
     this.panel.hidden = true;
-    element('readings').hidden = false;
     this.on.close();
   }
 
@@ -90,13 +88,10 @@ export class Xray {
     const request = ++this.request;
     const probe = await this.sim.probe(x, y);
     if (request !== this.request) return;
-    const wasHidden = this.panel.hidden;
     this.panel.hidden = false;
-    element('readings').hidden = true;
-    if (wasHidden) this.panel.scrollIntoView({ block: 'nearest' });
     if (!probe) {
       element('xray-status').textContent = this.probe
-        ? 'Não há célula viva nesse ponto. O painel ainda mostra a anterior.'
+        ? 'Não há célula viva nesse ponto. A ficha ainda mostra a anterior.'
         : 'Não há célula viva nesse ponto. Aproxime a placa e clique em uma.';
       element('xray-body').hidden = !this.probe;
       return;
@@ -147,7 +142,7 @@ export class Xray {
     element('xray-id').textContent =
       `Família ${this.families.numberOf(cell.founder)}, geração ${number.format(cell.generation)}, idade ${ageText(cell.age)}`;
     element('xray-neurons').textContent =
-      probe.neurons.length === 1 ? '1 neurônio no meio' : `${probe.neurons.length} neurônios no meio`;
+      probe.neurons.length === 1 ? '1 neurônio' : `${probe.neurons.length} neurônios`;
     bar('xray-energy', cell.energy / MAX_ENERGY);
     bar('xray-tolerance', now.tolerance);
     element('xray-diet').style.setProperty('--share', `${Math.round((1 - now.diet) * 50)}%`);
