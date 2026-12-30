@@ -32,20 +32,51 @@ npm ci
 npm run dev
 ```
 
-Open the address Vite prints. The interface is in Portuguese:
+Open the address Vite prints. The interface is in Portuguese and has two levels. Switching
+between them never restarts the dish.
 
-| Control                        | What it does                                                           |
-| ------------------------------ | ---------------------------------------------------------------------- |
-| Veneno, Açúcar, Raspar, Semear | Brushes: poison, sugar, scrape cells off, seed a new random species    |
-| Examinar uma célula            | Pause on one cell: its brain, what it would do in trouble, its family  |
-| Envenenar a placa inteira      | One dose of poison over the whole dish                                 |
-| Árvore das famílias            | Who descends from whom; click a branch to light it on the dish         |
-| Cor mostra                     | Color by species, poison resistance, diet, attack or brain size        |
-| Taxa de mutação                | Mutation rate; at zero, evolution can only pick among existing genomes |
-| Wheel, right button, space     | Zoom, pan, pause                                                       |
+**Simples**, for anyone:
 
-URL options: `?seed=7` repeats a dish, `?size=512` changes the grid (128, 256,
-384 or 512) and `?gpu=high-performance` asks for the discrete GPU.
+| Control                    | What it does                                                          |
+| -------------------------- | --------------------------------------------------------------------- |
+| Click on the dish          | Pause on one cell: its brain, what it would do in trouble, its family |
+| Envenenar a placa          | One dose of poison over the whole dish                                |
+| Outros pincéis             | Brushes: poison, sugar, scrape cells off, seed a new random species   |
+| A cor mostra               | Color by species, poison resistance, diet, attack or brain size       |
+| Repetir, Outra placa       | Same rules and seed again, or another seed                            |
+| Wheel, right button, space | Zoom, pan, pause; with the dish focused, + and - also zoom            |
+
+**Avançado** adds a bench with five tabs:
+
+| Tab     | What it has                                                                            |
+| ------- | -------------------------------------------------------------------------------------- |
+| Montar  | Rules and scheduled doses for the next dish, and the link that repeats the current one |
+| Medir   | Charts, brain sizes and the recorded samples as CSV or JSON, with the setup included   |
+| Árvore  | Who descends from whom; click a branch to light it on the dish                         |
+| Método  | How it works, what each measure means and the limits                                   |
+| Sugerir | Writes a GitHub issue for you to review; the page itself sends nothing                 |
+
+### URL options
+
+The address always describes the dish on screen. An invalid value falls back to the default.
+
+| Option          | Values                        | Default | Meaning                                               |
+| --------------- | ----------------------------- | ------- | ----------------------------------------------------- |
+| `seed`          | 1 to 4294967295               | random  | The first draw of genomes and every later draw        |
+| `size`          | 128, 256, 384, 512            | 384     | Side of the grid                                      |
+| `mutation`      | 0 to 6                        | 1.5     | Chance of each weight changing in a copy, in percent  |
+| `mutation-size` | 0 to 1                        | 0.3     | How far a weight can move                             |
+| `resize`        | 0 to 10                       | 1       | Births that gain or lose a neuron, in percent         |
+| `light`         | 0 to 2                        | 1       | How much sugar the ground holds                       |
+| `half-life`     | 10 to 2000                    | 138     | Steps for the poison to drop to half                  |
+| `neurons`       | 0 to 8                        | 0       | Neurons of every founder; 0 draws a size for each     |
+| `neuron-cost`   | 0 to 0.01                     | 0.0003  | Energy per step for each neuron above four            |
+| `doses`         | `2000x0.6,2200x0.6`, up to 60 | none    | Step and strength (0.01 to 3) of each whole-dish dose |
+| `nivel`         | `avancado`                    | simple  | Level of the page                                     |
+| `gpu`           | `high-performance`            |         | Asks for the discrete GPU                             |
+
+Doses poured by hand over the whole dish enter the address with their exact step. Brush strokes
+do not, and the page says so next to the link. Another GPU may round differently.
 
 ### WebGPU on Linux
 
