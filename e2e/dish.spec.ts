@@ -78,6 +78,9 @@ test('each color mode explains itself', async ({ page }) => {
   await expect(page.getByText('Não resiste ao veneno')).toBeHidden();
   await page.getByRole('button', { name: 'Resistência' }).click();
   await expect(page.getByText('Não resiste ao veneno')).toBeVisible();
+  await page.getByRole('button', { name: 'Cérebro' }).click();
+  await expect(page.getByText('8 neurônios')).toBeVisible();
+  expect(await value(page, 'neurons')).toBeGreaterThan(1);
 });
 
 test('the guide explains the project at two levels and does not steal the space key', async ({ page }) => {
@@ -157,6 +160,7 @@ test('examining a cell pauses the dish and follows the cell until it dies', asyn
   await xray.locator('summary').focus();
   await page.keyboard.press('Space');
   await expect(xray.locator('#brain')).toBeVisible();
+  await expect(xray.locator('#xray-neurons')).toHaveText(/^[1-8] neurônios? no meio$/);
   await expect(page.getByRole('button', { name: 'Pausa' })).toHaveAttribute('aria-pressed', 'true');
 
   const all = await page.locator('#dish').screenshot();
