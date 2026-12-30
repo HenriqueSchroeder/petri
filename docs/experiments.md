@@ -35,7 +35,7 @@ Share of the dish taken by the first group:
 The last column duels two samples of the same dish. It should be near 50%, and its
 spread shows how much luck there is in one duel.
 
-**Choosing among founders already helps**, though barely in seed 1, but dishes with mutation beat it almost
+**Choosing among founders usually helps**, in four seeds of five, but dishes with mutation beat it almost
 completely. New variation, filtered by selection, produces better genomes.
 
 Resistance to poison:
@@ -50,8 +50,8 @@ Resistance to poison:
 
 **Resistance is inherited.** Inherited resistance is the average measured when the
 genomes grow alone in the same mild poison. Poisoned lineages held less than half of
-the clean dish in all five seeds, below what two samples of the same dish got. That is
-consistent with resistance costing energy, as the rules say. It is not proof: the
+the clean dish in all five seeds, and seed 5 was close to the luck seen between two
+samples of the same dish. That is consistent with resistance costing energy, as the rules say. It is not proof: the
 poisoned dish also had less time to adapt to clean conditions.
 
 ## 2. One large dose or many small ones?
@@ -135,7 +135,7 @@ positions swapped. Share taken by the larger brain:
 | 8 against 4 | 32% to 74%, wins 7 of 8 | 31% to 80%, wins 6 of 8 | 30% to 69%, wins 5 of 8 | 28% to 72%, wins 3 of 8 |
 
 **A larger brain is not better by itself.** Results went both ways, even when neurons cost
-nothing. Each size evolved only once per seed, so these duels also carry the luck of each
+nothing during the duel. The dishes had evolved at the normal cost. Each size evolved only once per seed, so these duels also carry the luck of each
 dish. Two layers were not tested.
 
 ## Limits

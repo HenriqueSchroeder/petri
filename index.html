@@ -27,7 +27,7 @@
         <p data-view="1" hidden><i class="weak"></i>Não resiste ao veneno <i class="resistant"></i>Resiste</p>
         <p data-view="2" hidden><i class="sugar"></i>Come açúcar <i class="waste"></i>Come restos</p>
         <p data-view="3" hidden>Cada cor é um tipo de ataque. Mais clara, mais forte.</p>
-        <p data-view="4" hidden><i class="small-brain"></i>1 neurônio <i class="large-brain"></i>8 neurônios</p>
+        <p data-view="4" hidden><span><i class="small-brain"></i>1 neurônio</span> <span><i class="large-brain"></i>8 neurônios</span></p>
       </div>
       <fieldset id="speeds" class="segments"><legend>Velocidade</legend></fieldset>
     </main>
@@ -116,7 +116,7 @@
         <div class="story">
           <figure><img src="/story-before.png" width="320" height="320" loading="lazy" alt="Placa quase toda azul, com poucas células amarelas e verdes" /><figcaption>Antes: quase ninguém resiste. As amarelas, sim.</figcaption></figure>
           <figure><img src="/story-poisoned.png" width="320" height="320" loading="lazy" alt="Placa roxa de veneno com pequenas ilhas de células" /><figcaption>Depois da dose: sobram ilhas.</figcaption></figure>
-          <figure><img src="/story-after.png" width="320" height="320" loading="lazy" alt="Placa com maioria de células amarelas" /><figcaption>Mais tarde: elas tomam a placa.</figcaption></figure>
+          <figure><img src="/story-after.png" width="320" height="320" loading="lazy" alt="Placa de novo cheia, misturando células amarelas, verdes e azuis" /><figcaption>Mais tarde: os descendentes delas enchem a placa.</figcaption></figure>
         </div>
         <p>O veneno não ensinou ninguém a resistir. Ele matou quem não resistia e deixou o espaço livre para o resto. É a mesma lógica das bactérias que resistem a antibióticos.</p>
         <p>Resistir gasta energia. Quando o veneno some, quem não resiste volta a levar vantagem, e a resistência diminui aos poucos. Por isso o intervalo entre as doses pode mudar o resultado.</p>
@@ -137,7 +137,7 @@
       </article>
       <article data-level="technical" hidden>
         <h3>Resumo</h3>
-        <p>Um autômato celular em que cada célula tem a própria rede neural, sem treino e sem gradiente. Os pesos só mudam por mutação na cópia, e a única pontuação é continuar vivo. Roda inteiro na GPU, com WebGPU e TypeScript, sem servidor.</p>
+        <p>Um autômato celular em que cada célula tem a própria rede neural, sem treino e sem gradiente. Os pesos só mudam na cópia, por mutação ou pela duplicação de um neurônio, e a única pontuação é continuar vivo. Roda inteiro na GPU, com WebGPU e TypeScript, sem servidor.</p>
         <h3>A rede de cada célula</h3>
         <pre>24 entradas ─▶ 1 a 8 neurônios (tanh) ─▶ 12 saídas
 vizinhança     24 pesos por neurônio     12 por neurônio
@@ -163,7 +163,7 @@ energia, idade                 dieta, resistência, secreção
         <h3>Como sei que evolui</h3>
         <p>Mudar não é evoluir. O experimento transplanta só os genomas para uma placa nova, sem memória e sem mutação, e põe dois grupos para competir. Em cinco sementes, placas com mutação ficaram com 86% a 98,8% contra placas em que a seleção só podia escolher entre os genomas sorteados no início. Entre grupos iguais, o resultado ficou entre 42% e 56%.</p>
         <h3>Limites</h3>
-        <p>As regras foram ajustadas à mão e "espécie" aqui é uma faixa de genomas parecidos, não uma definição biológica. Um cérebro maior também não é melhor por si só: nas placas envenenadas várias vezes a média de neurônios terminou maior, mas no duelo direto o resultado variou. O número da placa repete o sorteio, mas outra GPU pode arredondar diferente.</p>
+        <p>As regras foram ajustadas à mão e "espécie" aqui é uma faixa de genomas parecidos, não uma definição biológica. Um cérebro maior também não é melhor por si só: nas placas envenenadas várias vezes a média de neurônios terminou maior do que na cópia sem veneno, mas no duelo direto o resultado variou. O número da placa repete o sorteio, mas outra GPU pode arredondar diferente.</p>
         <p><a href="https://github.com/HenriqueSchroeder/petri">Código, testes e experimentos no GitHub</a></p>
       </article>
     </dialog>

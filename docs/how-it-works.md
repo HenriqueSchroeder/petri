@@ -6,7 +6,7 @@ in WebGPU compute shaders ([`src/sim.wgsl`](../src/sim.wgsl)).
 ## A cell
 
 Each cell has energy, age, an attack vector, a defense vector, four numbers of
-memory and a genome of 312 bytes, one for each weight. The genome is the cell's neural
+memory and a genome of up to 306 weights, one byte each. The genome is the cell's neural
 network:
 
 - **24 inputs:** its own state, the average state of its neighbors, sugar, waste
@@ -57,7 +57,8 @@ same state tie, so clones tend not to fight, and no attack beats every defense.
 
 ## Reading the screen
 
-Species color comes from two fixed random projections of the genome. Related
+Species color comes from two fixed random projections of the genome. Neurons count the
+same wherever they sit, so copying one barely moves the color. Related
 cells get similar colors, but unrelated ones can coincide. "Espécies" counts
 occupied bins of that projection holding at least 0.2% of the population. It is a
 measure of diversity, not a biological definition of species.
@@ -99,6 +100,6 @@ censuses, drops ancestors with no living descendant, and finds the branches.
 
 ## Changing the rules
 
-Costs and rates are plain numbers in `src/sim.wgsl`; mutation, light and poison
-decay are in `DEFAULT_SETTINGS` in `src/simulation.ts`. After changing them, run
+Costs and rates are plain numbers in `src/sim.wgsl`; mutation, light, poison
+decay, neuron cost and the rate of gaining or losing neurons are in `DEFAULT_SETTINGS` in `src/simulation.ts`. After changing them, run
 the experiments again: the published numbers apply only to the current rules.
