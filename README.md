@@ -43,7 +43,7 @@ between them never restarts the dish.
 | Envenenar a placa          | One dose of poison over the whole dish                                |
 | Outros pincéis             | Brushes: poison, sugar, scrape cells off, seed a new random species   |
 | A cor mostra               | Color by species, poison resistance, diet, attack or brain size       |
-| Repetir, Outra placa       | Same rules and seed again, or another seed                            |
+| Repetir, Outra placa       | Same rules and seed again, or a fresh dish (default rules in Simples) |
 | Wheel, right button, space | Zoom, pan, pause; with the dish focused, + and - also zoom            |
 
 **Avançado** adds a bench with five tabs:
@@ -58,7 +58,8 @@ between them never restarts the dish.
 
 ### URL options
 
-The address always describes the dish on screen. An invalid value falls back to the default.
+The address always describes the dish on screen. An invalid value falls back to the default, and
+the page says which ones it ignored.
 
 | Option          | Values                        | Default | Meaning                                               |
 | --------------- | ----------------------------- | ------- | ----------------------------------------------------- |
@@ -76,7 +77,12 @@ The address always describes the dish on screen. An invalid value falls back to 
 | `gpu`           | `high-performance`            |         | Asks for the discrete GPU                             |
 
 Doses poured by hand over the whole dish enter the address with their exact step. Brush strokes
-do not, and the page says so next to the link. Another GPU may round differently.
+do not, and the page says so next to the link. "Repetir" starts over without the hand doses.
+Another GPU may round differently.
+
+Samples are taken at steps that are multiples of 50, before any dose at the same step, at any speed.
+When there are 600, the page keeps every other one and doubles the interval, so two runs of one
+setup that stop at the same step have the same rows.
 
 ### WebGPU on Linux
 
