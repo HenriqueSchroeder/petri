@@ -40,6 +40,12 @@ export const DEFAULT_SETTINGS: Settings = {
   firstNeurons: 0,
 };
 
+/** Changing a weight and gaining or losing a neuron are both copying errors, so one control rules both. */
+export const copyingErrors = (mutationRate: number) => ({
+  mutationRate,
+  resizeRate: (DEFAULT_SETTINGS.resizeRate * mutationRate) / DEFAULT_SETTINGS.mutationRate,
+});
+
 /** The square itself first, then the ones around it, closest first. */
 const NEARBY: [number, number][] = [
   [0, 0],

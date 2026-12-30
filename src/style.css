@@ -151,6 +151,12 @@ h1 {
 #reading p {
   margin-top: 8px;
 }
+#reading span {
+  white-space: nowrap;
+}
+#reading span + span {
+  margin-left: 12px;
+}
 #speeds {
   right: 24px;
   bottom: 20px;
@@ -586,6 +592,15 @@ figcaption {
   }
   #speeds {
     align-self: start;
+  }
+  #views {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  #views button {
+    margin: 0;
+    border-radius: 5px;
   }
 }
 @media (max-width: 760px) {
