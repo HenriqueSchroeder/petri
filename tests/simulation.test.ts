@@ -79,26 +79,29 @@ test('children carry the genome of their own founder, changed only by mutation',
 });
 
 test('poison drains sensitive cells much faster than resistant ones', async () => {
-  const clean = new Simulation(device, SIZE, 1);
-  clean.advance(400);
-  const poisoned = new Simulation(device, SIZE, 1);
-  poisoned.copyFrom(clean);
-  poisoned.flood(0.5);
-  clean.advance(1);
-  poisoned.advance(1);
-  const [a, b] = [await sim32(clean), await sim32(poisoned)];
   const losses = { sensitive: [] as number[], resistant: [] as number[] };
-  for (let i = 0; i < SIZE * SIZE; i++) {
-    const at = i * CELL_WORDS;
-    const settled = [a, b].every(
-      ({ u32, f32 }) =>
-        u32[at + CELL_WORD.alive] === 1 && (f32[at + CELL_WORD.age] ?? 0) > 0 && u32[at + CELL_WORD.target] === 8,
-    );
-    if (!settled) continue;
-    const tolerance = (((b.u32[at + CELL_WORD.traits] ?? 0) << 16) >> 24) / 127;
-    const loss = (a.f32[at + CELL_WORD.energy] ?? 0) - (b.f32[at + CELL_WORD.energy] ?? 0);
-    if (tolerance > 0.9) losses.resistant.push(loss);
-    else if (tolerance < 0.05) losses.sensitive.push(loss);
+  // Few cells of one dish are strongly resistant before any poison, and how many varies with the GPU.
+  for (const seed of [1, 2, 3, 4]) {
+    const clean = new Simulation(device, SIZE, seed);
+    clean.advance(400);
+    const poisoned = new Simulation(device, SIZE, seed);
+    poisoned.copyFrom(clean);
+    poisoned.flood(0.5);
+    clean.advance(1);
+    poisoned.advance(1);
+    const [a, b] = [await sim32(clean), await sim32(poisoned)];
+    for (let i = 0; i < SIZE * SIZE; i++) {
+      const at = i * CELL_WORDS;
+      const settled = [a, b].every(
+        ({ u32, f32 }) =>
+          u32[at + CELL_WORD.alive] === 1 && (f32[at + CELL_WORD.age] ?? 0) > 0 && u32[at + CELL_WORD.target] === 8,
+      );
+      if (!settled) continue;
+      const tolerance = (((b.u32[at + CELL_WORD.traits] ?? 0) << 16) >> 24) / 127;
+      const loss = (a.f32[at + CELL_WORD.energy] ?? 0) - (b.f32[at + CELL_WORD.energy] ?? 0);
+      if (tolerance > 0.9) losses.resistant.push(loss);
+      else if (tolerance < 0.05) losses.sensitive.push(loss);
+    }
   }
   const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
   expect(Math.min(losses.sensitive.length, losses.resistant.length)).toBeGreaterThan(50);
