@@ -185,6 +185,17 @@ export class Simulation {
     }
   }
 
+  /**
+   * For long runs. Without waiting, thousands of steps pile up in the queue, and on a busy GPU
+   * the Linux i915 driver gives up on the oldest and lets later ones run out of order, without an error.
+   */
+  async advanceAndWait(steps: number) {
+    for (let left = steps; left > 0; left -= MAX_STEPS_PER_BATCH) {
+      this.advance(Math.min(left, MAX_STEPS_PER_BATCH));
+      await this.device.queue.onSubmittedWorkDone();
+    }
+  }
+
   paint(brush: Brush, x: number, y: number, radius: number, strength = 1) {
     this.runPaint(BRUSH[brush], x, y, radius, strength);
   }

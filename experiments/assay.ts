@@ -71,7 +71,7 @@ export async function duel(sim: Simulation, { a, b, seed, steps, doseAt = () => 
   for (let done = 0; done < steps; done += DUEL_STEP) {
     const dose = doseAt(done);
     if (dose > 0) sim.flood(dose);
-    sim.advance(DUEL_STEP);
+    await sim.advanceAndWait(DUEL_STEP);
   }
   const cells = new Uint32Array(await sim.read(sim.cells));
   const survivors = { a: 0, b: 0 };
@@ -88,7 +88,7 @@ export async function duel(sim: Simulation, { a, b, seed, steps, doseAt = () => 
 export async function plantAlone(sim: Simulation, genomes: Genome[], seed: number): Promise<number> {
   plant(sim, seed, (_row, _column, index) => ({ genome: pick(genomes, index), founder: 1 }));
   sim.flood(0.05);
-  sim.advance(30);
+  await sim.advanceAndWait(30);
   return (await sim.measure()).tolerance;
 }
 

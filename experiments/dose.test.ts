@@ -26,7 +26,7 @@ test(`one large dose or many small ones, seed ${SEED}`, async () => {
   const origin = dish();
   const treated = dish();
   const arena = dish();
-  origin.advance(CLEAN_STEPS);
+  await origin.advanceAndWait(CLEAN_STEPS);
 
   const grow = async (doseAt: (step: number) => number): Promise<{ arm: Arm; genomes: Genome[] }> => {
     treated.copyFrom(origin);
@@ -34,7 +34,7 @@ test(`one large dose or many small ones, seed ${SEED}`, async () => {
     for (let step = 0; step < TREATMENT_STEPS; step += DOSE_EVERY) {
       const dose = doseAt(step);
       if (dose > 0) treated.flood(dose);
-      treated.advance(DOSE_EVERY);
+      await treated.advanceAndWait(DOSE_EVERY);
       lowestPopulation = Math.min(lowestPopulation, (await treated.measure()).population);
     }
     const { population, species } = await treated.measure();

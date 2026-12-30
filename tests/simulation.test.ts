@@ -40,7 +40,7 @@ test('advancing in one batch or in several gives the same result', async () => {
   const split = new Simulation(device, SIZE, 3);
   whole.advance(70);
   split.advance(1);
-  split.advance(69);
+  await split.advanceAndWait(69);
   expect(await words(split, split.cells)).toEqual(await words(whole, whole.cells));
 });
 

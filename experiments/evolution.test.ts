@@ -18,7 +18,7 @@ test(`evolution, seed ${SEED}`, async () => {
   const treated = new Simulation(device, SIZE, SEED);
   const frozen = new Simulation(device, SIZE, SEED);
   frozen.settings.mutationRate = 0;
-  frozen.advance(CLEAN_STEPS + TREATMENT_STEPS);
+  await frozen.advanceAndWait(CLEAN_STEPS + TREATMENT_STEPS);
   const ancestors = await sampleGenomes(control, 200, SEED);
 
   for (let step = 0; step <= CLEAN_STEPS + TREATMENT_STEPS; step += DOSE_EVERY) {
@@ -29,8 +29,8 @@ test(`evolution, seed ${SEED}`, async () => {
     });
     if (step === CLEAN_STEPS + TREATMENT_STEPS) break;
     if (step >= CLEAN_STEPS) treated.flood(DOSE);
-    control.advance(DOSE_EVERY);
-    treated.advance(DOSE_EVERY);
+    await control.advanceAndWait(DOSE_EVERY);
+    await treated.advanceAndWait(DOSE_EVERY);
   }
 
   const fromControl = await sampleGenomes(control, 200, SEED + 100);
