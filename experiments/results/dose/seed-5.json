@@ -14,13 +14,13 @@
       "once": {
         "finalPopulation": 49804,
         "lowestPopulation": 1384,
-        "species": 101,
+        "species": 108,
         "inheritedResistance": 0.18389296024872306
       },
       "spread": {
         "finalPopulation": 47824,
         "lowestPopulation": 47824,
-        "species": 101,
+        "species": 92,
         "inheritedResistance": 0.03529474222344567
       },
       "spreadShare": {
@@ -58,7 +58,7 @@
       "once": {
         "finalPopulation": 49419,
         "lowestPopulation": 501,
-        "species": 103,
+        "species": 104,
         "inheritedResistance": 0.2819530311484557
       },
       "spread": {
