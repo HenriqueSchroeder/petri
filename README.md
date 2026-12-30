@@ -15,7 +15,7 @@ such as a recent Chrome or Edge.
 
 Yellow cells resist poison, blue ones do not. Violet is the poison. One dose over the whole dish
 leaves a few resistant islands, and 600 steps later their descendants own the
-place.
+place. As the poison clears, resistance stops paying for itself and fades.
 
 | Before                                       | 60 steps after the dose               | 660 steps after                            |
 | -------------------------------------------- | ------------------------------------- | ------------------------------------------ |
@@ -65,9 +65,9 @@ canvas drawn by the other one.
 Yes, and you can check. The experiments transplant only genomes into a fresh dish
 and make them compete.
 
-- Dishes with mutation took **96% to 99.9%** against dishes where selection could
+- Dishes with mutation took **96% to 99.7%** against dishes where selection could
   only pick among the original random genomes (five seeds).
-- Resistance is inherited: lineages that lived with poison took **78% to 97%** of a
+- Resistance is inherited: lineages that lived with poison took **82% to over 99%** of a
   poisoned dish.
 - One large dose or many small ones, with the same total poison? **It depends on the
   total.** With little poison, one dose left more resistance. With more, small doses

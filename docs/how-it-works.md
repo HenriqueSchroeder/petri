@@ -39,6 +39,8 @@ same state tie, so clones tend not to fight, and no attack beats every defense.
 - **Everything costs energy:** attack, defense, resistance, secretion and hoarding.
 - **Cells age,** so space keeps opening up.
 - **Fertile patches drift,** so no territory stays good forever.
+- **Poison clears,** by half every 140 steps or so. Resistance then costs more than it
+  protects, and it fades until the next dose.
 
 ## Reading the screen
 
