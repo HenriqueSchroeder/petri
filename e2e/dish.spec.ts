@@ -139,6 +139,7 @@ test('the brush works from the keyboard', async ({ page }) => {
 
 test('examining a cell pauses the dish and follows the cell until it dies', async ({ page }) => {
   const problems = await open(page);
+  await page.getByRole('button', { name: 'Rápida' }).click(); // a software GPU draws few frames per second
   await expect.poll(() => value(page, 'step')).toBeGreaterThan(300);
   await page.getByRole('button', { name: 'Examinar uma célula' }).click();
   const xray = page.locator('#xray');
@@ -178,6 +179,7 @@ test('examining a cell pauses the dish and follows the cell until it dies', asyn
 
 test('closing the panel lets the dish run again', async ({ page }) => {
   await open(page);
+  await page.getByRole('button', { name: 'Rápida' }).click(); // a software GPU draws few frames per second
   await expect.poll(() => value(page, 'step')).toBeGreaterThan(300);
   await page.getByRole('button', { name: 'Examinar uma célula' }).click();
   await page.locator('#dish').click();
