@@ -80,6 +80,7 @@ export class Metrics {
 
   private showLatest(history: Sample[]) {
     const kept = history.length;
+    for (const id of ['export-csv', 'export-json']) element<HTMLButtonElement>(id).disabled = kept === 0;
     element('export-note').textContent =
       `${whole(kept)} ${kept === 1 ? 'medida guardada' : 'medidas guardadas'} desta placa, sempre nos mesmos passos. Os arquivos levam também as regras e as doses.`;
     element('samples').replaceChildren(

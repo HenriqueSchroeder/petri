@@ -72,11 +72,11 @@ test('two runs of one setup keep the same samples at any speed, also after thinn
     return recorder.history.samples;
   };
   const steps = (samples: { step: number }[]) => samples.map(({ step }) => step);
-  const slow = await samplesAt(1, 330);
-  expect(steps(slow)).toEqual([0, 50, 100, 150, 200, 250, 300]);
-  expect(await samplesAt(6, 330)).toEqual(slow);
+  const slow = await samplesAt(1, 380);
+  expect(steps(slow)).toEqual([50, 100, 150, 200, 250, 300, 350]);
+  expect(await samplesAt(6, 380)).toEqual(slow);
   const long = await samplesAt(2, 900);
-  expect(steps(long)).toEqual([0, 200, 400, 600, 800]);
+  expect(steps(long)).toEqual([200, 400, 600, 800]);
   expect(await samplesAt(6, 900)).toEqual(long);
   expect(await samplesAt(170, 900)).toEqual(long);
 });
@@ -89,6 +89,7 @@ test('a sample still being read does not enter the history of the next dish', as
   sim.reset(8);
   recorder.restart();
   await settling;
+  recorder.advance(60, [], () => {});
   await recorder.settle();
-  expect(recorder.history.samples.map(({ step }) => step)).toEqual([0]);
+  expect(recorder.history.samples.map(({ step }) => step)).toEqual([50]);
 });

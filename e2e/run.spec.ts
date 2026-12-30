@@ -77,7 +77,7 @@ test('a dose poured by hand reaches the address, and a new dish forgets everythi
   await pause(page);
   const before = await saveRun(page);
   expect(before.poured).toHaveLength(1);
-  expect(before.samples.length).toBeGreaterThan(4);
+  expect(before.samples.length).toBeGreaterThan(3);
   await expect.poll(() => violet(page)).toBeGreaterThan(20);
   const { x, y } = await dishOf(page);
   await page.mouse.move(x, y);
@@ -89,11 +89,16 @@ test('a dose poured by hand reaches the address, and a new dish forgets everythi
   await expect(zoomed(page)).toHaveCount(0);
   await expect(page).not.toHaveURL(/doses/);
   await expect.poll(() => value(page, 'step')).toBe(0);
-  const after = await saveRun(page);
-  expect(after).toMatchObject({ poured: [], brushed: false });
-  expect(after.samples.map(({ step }: { step: number }) => step)).toEqual([0]);
+  await page.getByRole('tab', { name: 'Medir' }).click();
+  await expect(page.getByRole('button', { name: 'Baixar JSON' })).toBeDisabled(); // nothing measured yet
   await runTo(page, before.poured[0].step + 20); // where the old mark would show
   await pause(page);
+  const after = await saveRun(page);
+  expect(after).toMatchObject({ poured: [], brushed: false });
+  const last = await value(page, 'step');
+  expect(after.samples.map(({ step }: { step: number }) => step)).toEqual(
+    Array.from({ length: Math.floor(last / 50) }, (_, i) => 50 * (i + 1)),
+  );
   expect(await violet(page)).toBe(0);
 });
 

@@ -764,6 +764,11 @@ tr > :first-child {
   font-size: 14px;
   font-variant-numeric: tabular-nums;
 }
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
 #tree-rows button:not([aria-disabled="true"]):hover {
   background: var(--control);
 }

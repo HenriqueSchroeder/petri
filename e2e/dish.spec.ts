@@ -276,10 +276,10 @@ test('a scheduled dose lands on its exact step at any speed, and the link carrie
     await open(page, `${ADVANCED}${doses}`);
     await page.getByRole('button', { name: speed }).click();
     await expect.poll(() => value(page, 'step')).toBeGreaterThan(155);
-    return (await saveRun(page)).samples.slice(0, 4);
+    return (await saveRun(page)).samples.slice(0, 3);
   };
   const clean = await runTo('', 'Rápida');
-  expect(clean.map(({ step }: { step: number }) => step)).toEqual([0, 50, 100, 150]);
+  expect(clean.map(({ step }: { step: number }) => step)).toEqual([50, 100, 150]);
 
   await open(page, ADVANCED);
   await page.getByLabel('Passo', { exact: true }).fill('100');
@@ -289,11 +289,11 @@ test('a scheduled dose lands on its exact step at any speed, and the link carrie
   await expect(page.locator('#link')).toHaveValue(/doses=100x0\.05/);
   // The sample at a step is taken before the dose at that same step.
   const at100 = await runTo('&doses=100x0.05', 'Normal');
-  expect(at100.slice(0, 3)).toEqual(clean.slice(0, 3));
-  expect(at100[3]).not.toEqual(clean[3]);
+  expect(at100.slice(0, 2)).toEqual(clean.slice(0, 2));
+  expect(at100[2]).not.toEqual(clean[2]);
   const at99 = await runTo('&doses=99x0.05', 'Rápida');
-  expect(at99.slice(0, 2)).toEqual(clean.slice(0, 2));
-  expect(at99[2]).not.toEqual(clean[2]);
+  expect(at99[0]).toEqual(clean[0]);
+  expect(at99[1]).not.toEqual(clean[1]);
 });
 
 test('the link says when brush strokes make the dish impossible to repeat', async ({ page }) => {

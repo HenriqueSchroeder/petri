@@ -80,7 +80,7 @@ Doses poured by hand over the whole dish enter the address with their exact step
 do not, and the page says so next to the link. "Repetir" starts over without the hand doses.
 Another GPU may round differently.
 
-Samples are taken at steps that are multiples of 50, before any dose at the same step, at any speed.
+Samples are taken at steps that are multiples of 50, starting at 50, before any dose at the same step, at any speed.
 When there are 600, the page keeps every other one and doubles the interval, so two runs of one
 setup that stop at the same step have the same rows.
 

@@ -5,6 +5,7 @@ import type { Simulation } from './simulation';
 /**
  * Runs the dish and keeps its history. Doses and samples stop the run at their own steps, so neither
  * depends on how many steps a frame runs. A sample shows the dish before a dose at the same step.
+ * There is none at step 0: no brain has run yet, and its zero resistance would not be a measure.
  */
 export class Recorder {
   history: History;
@@ -15,14 +16,12 @@ export class Recorder {
     private readonly capacity?: number,
   ) {
     this.history = new History(capacity);
-    this.sample();
   }
 
   /** Call after the dish starts over. */
   restart() {
     this.history = new History(this.capacity);
     this.pending = [];
-    this.sample();
   }
 
   advance(steps: number, doses: Dose[], onDose: (dose: Dose) => void) {

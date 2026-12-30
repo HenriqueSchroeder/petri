@@ -54,6 +54,8 @@ export async function examineOne(page: Page, spots: Spot[]): Promise<Spot> {
     await page.mouse.click(spot.x, spot.y);
     await expect(page.locator('#xray-status')).not.toHaveText('waiting');
     if ((await page.locator('#xray-status').innerText()) === '') return spot;
+    // Left open, the panel could cover the next spot.
+    await page.getByRole('button', { name: 'Fechar' }).click();
   }
   throw new Error('No living cell in any of the spots');
 }
