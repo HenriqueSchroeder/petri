@@ -1,10 +1,10 @@
 {
   "seed": 7,
   "control": {
-    "finalPopulation": 49840,
-    "lowestPopulation": 49833,
-    "species": 140,
-    "inheritedResistance": 0.02458328635851184
+    "finalPopulation": 49830,
+    "lowestPopulation": 49802,
+    "species": 109,
+    "inheritedResistance": 0.04560939240723284
   },
   "doses": [
     {
@@ -12,21 +12,21 @@
       "small": 0.016442448448307712,
       "exposure": 119.99468696425811,
       "once": {
-        "finalPopulation": 49711,
-        "lowestPopulation": 2927,
-        "species": 114,
-        "inheritedResistance": 0.25098987371014936
+        "finalPopulation": 49734,
+        "lowestPopulation": 2355,
+        "species": 160,
+        "inheritedResistance": 0.2548461383343416
       },
       "spread": {
-        "finalPopulation": 46549,
-        "lowestPopulation": 46417,
-        "species": 135,
-        "inheritedResistance": 0.032434930200625524
+        "finalPopulation": 46401,
+        "lowestPopulation": 46387,
+        "species": 117,
+        "inheritedResistance": 0.03400034264176803
       },
       "spreadShare": {
-        "noPoison": 0.549197107713465,
-        "onePulse": 0.09653284806098622,
-        "smallDoses": 0.45165896410322837
+        "noPoison": 0.5875428052335767,
+        "onePulse": 0.009397926347002039,
+        "smallDoses": 0.6655235702301967
       }
     },
     {
@@ -34,21 +34,21 @@
       "small": 0.041106121120769286,
       "exposure": 299.98671741064527,
       "once": {
-        "finalPopulation": 48960,
-        "lowestPopulation": 1229,
-        "species": 104,
-        "inheritedResistance": 0.5614563631569696
+        "finalPopulation": 49314,
+        "lowestPopulation": 757,
+        "species": 81,
+        "inheritedResistance": 0.26899824517422916
       },
       "spread": {
-        "finalPopulation": 40419,
-        "lowestPopulation": 36072,
-        "species": 114,
-        "inheritedResistance": 0.7493074720223067
+        "finalPopulation": 38919,
+        "lowestPopulation": 35271,
+        "species": 112,
+        "inheritedResistance": 0.7269720452285368
       },
       "spreadShare": {
-        "noPoison": 0.4310974442107377,
-        "onePulse": 0.7595002940603267,
-        "smallDoses": 0.5788211319724106
+        "noPoison": 0.3945528743322872,
+        "onePulse": 0.7733100288992032,
+        "smallDoses": 0.6556334784720199
       }
     },
     {
@@ -56,21 +56,21 @@
       "small": 0.06851020186794882,
       "exposure": 499.9778623510755,
       "once": {
-        "finalPopulation": 49192,
-        "lowestPopulation": 202,
-        "species": 78,
-        "inheritedResistance": 0.5419598590029494
+        "finalPopulation": 49180,
+        "lowestPopulation": 244,
+        "species": 98,
+        "inheritedResistance": 0.6115561191656887
       },
       "spread": {
-        "finalPopulation": 41048,
-        "lowestPopulation": 28762,
-        "species": 106,
-        "inheritedResistance": 0.920460573832295
+        "finalPopulation": 39694,
+        "lowestPopulation": 26765,
+        "species": 126,
+        "inheritedResistance": 0.9106179806078047
       },
       "spreadShare": {
-        "noPoison": 0.1942085927879722,
-        "onePulse": 0.7438119159379993,
-        "smallDoses": 0.4629365949909664
+        "noPoison": 0.3827577959918213,
+        "onePulse": 0.7013379216684175,
+        "smallDoses": 0.565175495839733
       }
     }
   ]
