@@ -553,6 +553,7 @@ figcaption {
   #speeds legend {
     float: left;
     width: 100%;
+    contain: inline-size;
   }
 }
 @media (max-width: 1080px), (max-height: 620px) {
