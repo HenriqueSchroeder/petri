@@ -24,6 +24,7 @@
         <header>
           <h1>Placa de Petri viva</h1>
           <p class="simple">Cada ponto é uma célula com um cérebro minúsculo. Ninguém ensina nada: quem sobrevive se copia.</p>
+          <p id="custom" class="simple" hidden></p>
           <p class="advanced">Placa nº <b data-measure="seed">–</b>, passo <b data-measure="step">–</b></p>
         </header>
         <div id="actions">
@@ -117,6 +118,7 @@
               <p id="setup-status" role="status"></p>
               <button class="primary" type="submit">Começar placa nova</button>
               <button id="setup-undo" type="button">Desfazer</button>
+              <button id="setup-default" type="button">Voltar às regras padrão</button>
             </div>
           </form>
           <section>
@@ -175,14 +177,23 @@
         <h3>Resumo</h3>
         <p>Um autômato celular em que cada célula tem a própria rede neural, sem treino e sem gradiente. Os pesos só mudam na cópia, por mutação ou pela duplicação de um neurônio, e a única pontuação é continuar vivo. Roda inteiro na GPU, com WebGPU e TypeScript, sem servidor.</p>
         <h3>A rede de cada célula</h3>
-        <pre>24 entradas ─▶ 1 a 8 neurônios (tanh) ─▶ 12 saídas
-vizinhança     24 pesos por neurônio     12 por neurônio
-comida, veneno                 ataque, defesa, memória,
-energia, idade                 dieta, resistência, secreção
+        <pre>24 entradas
+  vizinhança, comida, veneno,
+  energia, idade
+   │  24 pesos por neurônio
+   ▼
+1 a 8 neurônios (tanh)
+   │  12 pesos por neurônio
+   ▼
+12 saídas
+  ataque, defesa, memória,
+  dieta, resistência, secreção
 
-+ 12 constantes das saídas e 6 pesos para escolher
-  a direção de reprodução
-= 54 a 306 pesos, de 1 byte cada, num genoma de 312</pre>
++ 12 constantes das saídas
++ 6 pesos para escolher a
+  direção de reprodução
+= 54 a 306 pesos de 1 byte
+  num genoma de 312</pre>
         <p>Em 1% dos nascimentos a rede ganha ou perde um neurônio inteiro. O novo é cópia de outro, e os dois dividem o trabalho pela metade. A cópia sozinha quase não muda o comportamento; a diferença vem das mutações seguintes. A ideia imita a duplicação de genes.</p>
         <p>A placa padrão tem 384 × 384 posições, com cerca de 110 mil redes rodando ao mesmo tempo.</p>
         <p>Em "Examinar uma célula", a página lê esse genoma da GPU e refaz a conta em TypeScript, para responder o que a célula faria em outra situação. Um teste compara essa conta com a do shader.</p>
@@ -309,6 +320,7 @@ energia, idade                 dieta, resistência, secreção
     <dialog id="suggest-dialog" aria-label="Deixar uma sugestão">
       <form method="dialog"><button type="submit">Fechar</button></form>
     </dialog>
+    <div id="notice" hidden><p role="alert"></p><button type="button">Fechar</button></div>
     <p id="tip" hidden></p>
     <p id="error" role="alert" hidden></p>
     <script type="module" src="/src/main.ts"></script>

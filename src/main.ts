@@ -5,11 +5,12 @@ import { download, toCsv, toJson } from './export';
 import { Families } from './families';
 import { MAX_NEURONS } from './layout';
 import { Metrics } from './metrics';
+import { tellRejected } from './notice';
 import { type Level, parsePage, randomSeed } from './options';
 import { Recorder } from './recorder';
 import { Renderer } from './renderer';
 import type { Run } from './run';
-import { type Dose, parseSetup, type Setup, settingsOf } from './setup';
+import { changesOf, type Dose, parseSetup, type Setup, settingsOf, withDefaultRules } from './setup';
 import { SetupForm } from './setup-form';
 import { ShareLink } from './share-link';
 import { type Brush, Simulation } from './simulation';
@@ -106,7 +107,9 @@ async function start() {
     stop('A placa de vídeo recusou a simulação. O detalhe está no console do navegador.', event.error),
   );
 
-  let run: Run = { setup: parseSetup(location.search, randomSeed()), poured: [], brushed: false };
+  const { setup, rejected } = parseSetup(location.search, randomSeed());
+  let run: Run = { setup, poured: [], brushed: false };
+  tellRejected(rejected);
   const { size } = run.setup;
   const canvas = element<HTMLCanvasElement>('dish');
   const portrait = element<HTMLCanvasElement>('portrait');
@@ -126,6 +129,10 @@ async function start() {
   const showRun = () => {
     link.show(run, page);
     for (const output of document.querySelectorAll('[data-measure=seed]')) output.textContent = String(run.setup.seed);
+    const changes = changesOf(run.setup);
+    const custom = element('custom');
+    custom.hidden = changes.length === 0;
+    custom.textContent = `Esta placa tem ${changes.join(' e ')}. "Outra placa" volta ao padrão.`;
   };
 
   const setLevel = choices('levels', LEVELS, page.level, (level) => {
@@ -137,6 +144,7 @@ async function start() {
   setUpGuide(() => {
     setLevel('advanced');
     openTab('tab-method');
+    element('tab-method').focus();
   });
   setUpSuggestion(() => link.address);
 
@@ -217,8 +225,11 @@ async function start() {
   };
   const form = new SetupForm(run.setup, restart);
   for (const button of document.querySelectorAll<HTMLButtonElement>('[data-dish]')) {
-    const seed = button.dataset.dish === 'other' ? randomSeed : () => run.setup.seed;
-    button.onclick = () => restart({ ...run.setup, seed: seed() });
+    button.onclick = () => {
+      if (button.dataset.dish === 'repeat') return restart(run.setup);
+      const another = { ...run.setup, seed: randomSeed() };
+      restart(page.level === 'simple' ? withDefaultRules(another) : another);
+    };
   }
 
   /** Resistance is what a dose changes, so the simple level shows it unless the person already chose what to see. */

@@ -1,10 +1,19 @@
 import { expect, test } from 'vitest';
 import { addressOf, parsePage } from '../src/options';
-import { accept, DEFAULT_SETUP, MAX_DOSES, parseSetup, settingsOf, setupQuery } from '../src/setup';
+import {
+  accept,
+  changesOf,
+  DEFAULT_SETUP,
+  MAX_DOSES,
+  parseSetup,
+  settingsOf,
+  setupQuery,
+  withDefaultRules,
+} from '../src/setup';
 import { DEFAULT_SETTINGS } from '../src/simulation';
 
 const FALLBACK = 41;
-const parse = (search: string) => parseSetup(search, FALLBACK);
+const parse = (search: string) => parseSetup(search, FALLBACK).setup;
 const search = (setup = DEFAULT_SETUP) => `?${new URLSearchParams(setupQuery(setup))}`;
 
 test('an empty address gives the rules the dish always had', () => {
@@ -112,10 +121,26 @@ test('the page options accept only known words', () => {
 test('the address carries the setup and drops what it does not know', () => {
   const page = { level: 'advanced', gpu: 'low-power' } as const;
   const setup = { ...DEFAULT_SETUP, seed: 9, size: 256 };
-  expect(addressOf('https://example.com/petri/?size=512&seed=1&x=%3Cscript%3E#a', setup, page)).toBe(
-    'https://example.com/petri/?seed=9&size=256&nivel=avancado#a',
-  );
+  expect(
+    addressOf('https://example.com/petri/?size=512&seed=1&x=%3Cscript%3E#a](https://evil.test)', setup, page),
+  ).toBe('https://example.com/petri/?seed=9&size=256&nivel=avancado');
   expect(addressOf('https://example.com/', setup, { level: 'simple', gpu: 'high-performance' })).toBe(
     'https://example.com/?seed=9&size=256&gpu=high-performance',
   );
+});
+
+test('rejected values are named, and absent ones are not', () => {
+  expect(parseSetup('?seed=7', FALLBACK).rejected).toEqual([]);
+  expect(parseSetup('?seed=0&light=9&doses=1x1,x&mutation=2&size=', FALLBACK).rejected).toEqual([
+    'seed',
+    'light',
+    'doses',
+  ]);
+});
+
+test('the default rules keep the grid and the seed', () => {
+  const custom = parse('?seed=5&size=256&light=1.5&doses=10x1');
+  expect(changesOf(custom)).toEqual(['doses agendadas', 'regras alteradas']);
+  expect(withDefaultRules(custom)).toEqual({ ...DEFAULT_SETUP, seed: 5, size: 256 });
+  expect(changesOf(withDefaultRules(custom))).toEqual([]);
 });

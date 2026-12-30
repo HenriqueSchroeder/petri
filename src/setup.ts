@@ -78,31 +78,54 @@ export function accept(rule: Rule, value: number): number | null {
 }
 
 /** `Number` alone would also take spaces, exponents and hexadecimal. */
-const plainNumber = (text: string | null) => (text && /^\d{1,10}(\.\d{1,6})?$/.test(text) ? Number(text) : Number.NaN);
+const plainNumber = (text: string) => (/^\d{1,10}(\.\d{1,6})?$/.test(text) ? Number(text) : Number.NaN);
 
 export function isDose({ step, dose }: Dose): boolean {
   return Number.isInteger(step) && step >= 0 && step <= MAX_DOSE_STEP && dose >= 0.01 && dose <= MAX_DOSE;
 }
 
 /** All or nothing: a schedule missing one dose would be a different experiment. */
-function parseDoses(text: string | null): Dose[] {
-  const parts = text ? text.split(',', MAX_DOSES + 1) : [];
-  if (parts.length > MAX_DOSES) return [];
+function parseDoses(text: string): Dose[] | null {
+  const parts = text.split(',', MAX_DOSES + 1);
+  if (parts.length > MAX_DOSES) return null;
   const doses = parts.map((part) => {
     const [step = '', dose = '', ...rest] = part.split('x');
     return { step: rest.length > 0 ? Number.NaN : plainNumber(step), dose: plainNumber(dose) };
   });
-  return doses.every(isDose) ? inOrder(doses) : [];
+  return doses.every(isDose) ? inOrder(doses) : null;
 }
 
 export const inOrder = (doses: Dose[]) => doses.toSorted((a, b) => a.step - b.step);
 export const formatDoses = (doses: Dose[]) => doses.map(({ step, dose }) => `${step}x${dose}`);
 
-export function parseSetup(search: string, otherwiseSeed: number): Setup {
+/** Bad values fall back to the defaults, and `rejected` tells which ones they were. */
+export function parseSetup(search: string, otherwiseSeed: number): { setup: Setup; rejected: (keyof Setup)[] } {
   const query = new URLSearchParams(search);
-  const setup: Setup = { ...DEFAULT_SETUP, seed: otherwiseSeed, doses: parseDoses(query.get('doses')) };
-  for (const rule of RULE_NAMES) setup[rule] = accept(rule, plainNumber(query.get(RULES[rule].param))) ?? setup[rule];
-  return setup;
+  const setup: Setup = { ...DEFAULT_SETUP, seed: otherwiseSeed };
+  const rejected: (keyof Setup)[] = [];
+  for (const rule of RULE_NAMES) {
+    const text = query.get(RULES[rule].param);
+    if (!text) continue;
+    const value = accept(rule, plainNumber(text));
+    if (value === null) rejected.push(rule);
+    else setup[rule] = value;
+  }
+  const text = query.get('doses');
+  if (text) {
+    const doses = parseDoses(text);
+    if (doses) setup.doses = doses;
+    else rejected.push('doses');
+  }
+  return { setup, rejected };
+}
+
+/** The same grid and seed under the default rules, with no dose. */
+export const withDefaultRules = ({ seed, size }: Setup): Setup => ({ ...DEFAULT_SETUP, seed, size });
+
+/** What a person who never opened the advanced level would not expect from this dish. */
+export function changesOf(setup: Setup): string[] {
+  const rules = RULE_NAMES.some((rule) => rule !== 'seed' && rule !== 'size' && setup[rule] !== DEFAULT_SETUP[rule]);
+  return [...(setup.doses.length > 0 ? ['doses agendadas'] : []), ...(rules ? ['regras alteradas'] : [])];
 }
 
 /** The seed and whatever differs from the defaults. */

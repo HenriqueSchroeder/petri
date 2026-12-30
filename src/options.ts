@@ -23,5 +23,6 @@ export function addressOf(href: string, setup: Setup, { level, gpu }: Page): str
   if (level === 'advanced') query.set('nivel', 'avancado');
   if (gpu === 'high-performance') query.set('gpu', gpu);
   url.search = query.toString();
+  url.hash = ''; // anyone could have written it
   return url.href;
 }

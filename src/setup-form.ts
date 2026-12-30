@@ -1,6 +1,6 @@
 import { element } from './dom';
 import { number } from './format';
-import { accept, type Dose, inOrder, isDose, MAX_DOSES, RULES, type Rule, type Setup } from './setup';
+import { accept, type Dose, inOrder, isDose, MAX_DOSES, RULES, type Rule, type Setup, withDefaultRules } from './setup';
 
 const EXAMPLE = Array.from({ length: 10 }, (_, i) => ({ step: 2000 + i * 200, dose: 0.12 }));
 const plain = new Intl.NumberFormat('pt-BR', { maximumFractionDigits: 6 });
@@ -30,6 +30,10 @@ export class SetupForm {
       else this.rules.find(({ input }) => input.getAttribute('aria-invalid') === 'true')?.input.focus();
     };
     element('setup-undo').onclick = () => this.load(this.current);
+    element('setup-default').onclick = () => {
+      const { seed, size } = this.check() ?? this.current;
+      this.load(withDefaultRules({ ...this.current, seed, size }));
+    };
     element('dose-add').onclick = () => this.addDoses();
     element('dose-form').onkeydown = (event) => {
       if (event.key !== 'Enter' || !(event.target instanceof HTMLInputElement)) return;

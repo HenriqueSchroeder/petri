@@ -49,7 +49,7 @@ test('a dose poured by hand comes back at the same step through the link', async
   original.advance(50);
 
   const link = new URLSearchParams(setupQuery({ ...DEFAULT_SETUP, seed: 7, size: 128, doses: [poured] }));
-  const setup = parseSetup(`?${link}`, 1);
+  const { setup } = parseSetup(`?${link}`, 1);
   const repeated = new Simulation(device, setup.size, setup.seed);
   repeated.settings = settingsOf(setup);
   const recorder = new Recorder(repeated);

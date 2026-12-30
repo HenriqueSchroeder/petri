@@ -26,11 +26,13 @@ export class ShareLink {
     this.field.value = addressOf(location.href, fits(whole) ? whole : run.setup, page);
     history.replaceState(null, '', this.field.value);
     const notes = [
+      run.poured.length > 0 &&
+        fits(whole) &&
+        'Leva também as doses que você soltou à mão, no passo de cada uma. Já o botão "Repetir esta" recomeça sem as doses soltas à mão.',
       run.brushed && 'Esta placa levou pinceladas, que não cabem no link: ele repete a placa sem elas.',
       !fits(whole) && 'Esta placa levou mais doses à mão do que o link comporta: ele repete a placa sem elas.',
     ].filter((note) => note !== false);
     element('link-note').textContent =
-      notes.join(' ') ||
-      'Leva a semente, as regras e as doses na placa inteira, com o passo de cada uma. Pinceladas não entram.';
+      notes.join(' ') || 'Leva a semente, as regras e as doses na placa inteira. Pinceladas não entram.';
   }
 }
