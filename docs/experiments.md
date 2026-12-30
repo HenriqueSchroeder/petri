@@ -96,10 +96,10 @@ For each of four seeds, a 256 × 256 dish grows for 3,000 steps, gets four doses
 lowest population before the next dose, checked every 100 steps, with the one just
 before the dose. Resistance here is what living cells show, not a transplant.
 
-| Poison decay per step    | Killed by the first dose | Killed by doses 2 to 4 | Resistance just before doses 2 to 4 | Resistance after the rest |
-| ------------------------ | ------------------------ | ---------------------- | ----------------------------------- | ------------------------- |
-| 0.05% (the old rule)     | 29% to 87%               | 9% to 15%              | 97% to 99%                          | 99%                       |
-| 0.5% (the rule today)    | 78% to 88%               | 28% to 65%             | 13% to 32%                          | 4% to 6%                  |
+| Poison decay per step | Killed by the first dose | Killed by doses 2 to 4 | Resistance just before doses 2 to 4 | Resistance after the rest |
+| --------------------- | ------------------------ | ---------------------- | ----------------------------------- | ------------------------- |
+| 0.05% (the old rule)  | 29% to 87%               | 9% to 15%              | 97% to 99%                          | 99%                       |
+| 0.5% (the rule today) | 78% to 88%               | 28% to 65%             | 13% to 32%                          | 4% to 6%                  |
 
 When poison clears, resistance fades and the next dose hurts again. The percentages
 belong to this interval; other intervals were not published here.
