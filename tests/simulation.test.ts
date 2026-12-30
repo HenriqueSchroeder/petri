@@ -121,6 +121,21 @@ test('poison kills and scraping empties only the brushed area', async () => {
   expect(living.length).toBeGreaterThan(before * 0.6);
 });
 
+test('resistance fades once the poison is gone, so the next dose still hurts', async () => {
+  const sim = new Simulation(device, SIZE, 1);
+  sim.advance(1_000);
+  sim.flood(0.6);
+  sim.advance(200);
+  const peak = (await sim.measure()).tolerance;
+  sim.advance(2_300);
+  const later = await sim.measure();
+  expect(peak).toBeGreaterThan(0.5);
+  expect(later.tolerance).toBeLessThan(peak / 2);
+  sim.flood(0.6);
+  sim.advance(100);
+  expect((await sim.measure()).population).toBeLessThan(later.population * 0.8);
+});
+
 test('an implanted genome is stored untouched and the cell starts with a clean state', async () => {
   const sim = new Simulation(device, SIZE, 1);
   sim.clear(1);

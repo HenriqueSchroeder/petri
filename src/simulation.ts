@@ -28,7 +28,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mutationRate: 0.015,
   mutationSize: 0.3,
   light: 1,
-  toxinDecay: 0.9995,
+  toxinDecay: 0.995,
 };
 
 /** The square itself first, then the ones around it, closest first. */
