@@ -823,10 +823,10 @@ tr > :first-child {
   border-radius: 16px;
 }
 html[data-level="advanced"] #xray {
-  inset: 0 0 0 auto;
+  inset: 68px 0 0 auto; /* under the level switch */
   width: var(--bench);
   padding: 18px 24px;
-  border-width: 0 0 0 1px;
+  border-width: 1px 0 0 1px;
   border-radius: 0;
 }
 #xray header,
@@ -1042,6 +1042,30 @@ figcaption {
   font-size: 14px;
   line-height: 1.35;
 }
+#stage header #custom {
+  margin-top: 10px;
+  font-size: 14px;
+  color: var(--quiet);
+}
+#notice {
+  position: fixed;
+  z-index: 4;
+  top: 16px;
+  left: 50%;
+  translate: -50% 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(560px, 100vw - 36px);
+  padding: 12px 16px;
+  background: #04090c;
+  border: 1px solid var(--edge);
+  border-radius: 10px;
+}
+#notice p {
+  flex: 1;
+  color: var(--text);
+}
 #error {
   position: fixed;
   inset: 0;
@@ -1055,16 +1079,18 @@ figcaption {
   font-size: 18px;
 }
 
-@media (width > 760px) {
+@media (width > 1000px) and (height > 560px) {
   html[data-level="simple"] body:has(> #xray:not([hidden])) #frame {
     left: 400px;
     right: 290px;
   }
-  html[data-level="simple"] body:has(> #xray:not([hidden])) #left {
+  /* What the panel covers must not take the focus. */
+  html[data-level="simple"] body:has(> #xray:not([hidden])) #left,
+  html[data-level="advanced"] body:has(> #xray:not([hidden])) :is(#tabs, #panels) {
     visibility: hidden;
   }
 }
-@media (760px < width <= 1360px) {
+@media (1000px < width <= 1360px) and (height > 560px) {
   #left,
   #right {
     width: 232px;
@@ -1084,6 +1110,8 @@ figcaption {
   #mini-chart {
     width: 232px;
   }
+}
+@media (1000px < width <= 1420px) and (height > 560px) {
   html[data-level="advanced"] #stage {
     grid-template: auto minmax(0, 1fr) auto auto / 1fr auto;
     gap: 14px;
@@ -1108,7 +1136,7 @@ figcaption {
     margin: 0;
   }
 }
-@media (760px < width <= 1100px) {
+@media (1000px < width <= 1100px) and (height > 560px) {
   #frame {
     inset-inline: 272px;
   }
@@ -1135,7 +1163,7 @@ figcaption {
     grid-row: 5;
   }
 }
-@media (width > 760px) and (height <= 680px) {
+@media (width > 1000px) and (560px < height <= 680px) {
   #left,
   #right {
     padding: 20px 0;
@@ -1148,7 +1176,8 @@ figcaption {
   }
 }
 
-@media (width <= 760px) {
+/* Stacked: the dish stays in view while the controls scroll under it. */
+@media (width <= 1000px), (height <= 560px) {
   html body,
   html[data-level="advanced"] body {
     display: flex;
@@ -1187,14 +1216,13 @@ figcaption {
     width: auto;
     margin: 14px 18px 0;
   }
-  /* The dish stays in view while the controls scroll under it. */
   #dish {
     position: sticky;
     inset: 0 auto auto;
     z-index: 2;
     order: -1;
     flex: none;
-    height: min(100vw, 52dvh);
+    height: min(100vw, 46dvh);
     margin: 8px 0;
     background: var(--room);
   }
@@ -1277,5 +1305,54 @@ figcaption {
   dialog article,
   #suggest-dialog {
     padding-inline: 18px;
+  }
+  #notice {
+    position: static;
+    order: -4;
+    width: auto;
+    margin: 14px 18px 0;
+    translate: none;
+  }
+}
+/* Stacked and lying down: the dish takes one side and the controls scroll on the other. */
+@media (600px < width <= 1000px) and (orientation: landscape), (height <= 560px) and (width > 600px) {
+  html[data-level] body {
+    --dish: min(50vw, 100dvh);
+    display: grid;
+    grid-template-columns: var(--dish) minmax(0, 1fr);
+    align-content: start;
+    padding: 0;
+  }
+  html[data-level] :is(#notice, #levels, #actions, #reading, #speeds, #bench),
+  html[data-level="advanced"] #stage :is(#toolbox, #flood, #reading, #speeds),
+  html[data-level] #stage header {
+    grid-area: auto / 2;
+    justify-self: stretch;
+  }
+  html[data-level] #stage header {
+    margin-top: 14px;
+  }
+  html[data-level="advanced"] #stage header {
+    margin-bottom: 12px;
+  }
+  html[data-level] #dish {
+    grid-area: 1 / 1 / span 20;
+    align-self: start;
+    height: 100dvh;
+    margin: 0;
+  }
+  #hint {
+    top: 50dvh;
+    left: calc(var(--dish) / 2);
+    max-width: calc(var(--dish) * 0.8);
+  }
+  html[data-level] #xray {
+    inset: 0 0 0 var(--dish);
+    max-height: none;
+    border-width: 0 0 0 1px;
+    border-radius: 0;
+  }
+  html[data-level] body:has(> #xray:not([hidden])) :is(#left, #right, #bench) {
+    visibility: hidden;
   }
 }
