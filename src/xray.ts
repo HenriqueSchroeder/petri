@@ -27,6 +27,8 @@ export function verdict(calm: number, poisoned: number): string {
   return 'Está protegida agora, com ou sem veneno por perto.';
 }
 
+export const ageText = (age: number) => `${number.format(age)} ${age < 2 ? 'passo' : 'passos'}`;
+
 /** The panel about one cell. It follows the cell until it dies. */
 export class Xray {
   private probe: Probe | null = null;
@@ -143,7 +145,7 @@ export class Xray {
       if (node.nextElementSibling) node.nextElementSibling.textContent = percent.format(share);
     };
     element('xray-id').textContent =
-      `Família ${this.families.numberOf(cell.founder)}, geração ${number.format(cell.generation)}, idade ${cell.age} passos`;
+      `Família ${this.families.numberOf(cell.founder)}, geração ${number.format(cell.generation)}, idade ${ageText(cell.age)}`;
     bar('xray-energy', cell.energy / MAX_ENERGY);
     bar('xray-tolerance', now.tolerance);
     element('xray-diet').style.setProperty('--share', `${Math.round((1 - now.diet) * 50)}%`);

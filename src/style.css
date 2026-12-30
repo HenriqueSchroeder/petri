@@ -539,6 +539,22 @@ figcaption {
   font-size: 18px;
 }
 
+/* Text over the dish needs its own background: the cells behind it can be any color. */
+@media (min-width: 1080.02px) and (min-height: 620.02px) {
+  #bench > :not(canvas) {
+    padding: 12px 14px;
+    background: rgb(13 15 18 / 0.88);
+    border-radius: 8px;
+  }
+  #bench header {
+    max-width: 243px;
+  }
+  /* A floated legend sits inside its fieldset, so the background covers it too. */
+  #speeds legend {
+    float: left;
+    width: 100%;
+  }
+}
 @media (max-width: 1080px), (max-height: 620px) {
   body {
     grid-template-columns: 1fr 290px;

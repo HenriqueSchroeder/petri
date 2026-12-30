@@ -145,7 +145,7 @@ test('examining a cell pauses the dish and follows the cell until it dies', asyn
   await expect(xray.locator('#xray-status')).toContainText('Não há célula viva');
 
   await page.locator('#dish').click();
-  await expect(xray.locator('#xray-id')).toHaveText(/^Família \d+, geração [\d.]+, idade \d+ passos$/);
+  await expect(xray.locator('#xray-id')).toHaveText(/^Família \d+, geração [\d.]+, idade \d+ passos?$/);
   await expect(page.getByRole('button', { name: 'Pausa' })).toHaveAttribute('aria-pressed', 'true');
   await expect(xray.locator('tbody tr')).toHaveCount(3);
   await expect(xray.locator('#xray-verdict')).not.toBeEmpty();
