@@ -1,9 +1,9 @@
 import { element } from './dom';
-import { number } from './format';
+import { number, onScale } from './format';
 import type { Sample } from './history';
 
 export type Series = { name: string; color: string; read: (sample: Sample) => number };
-type Options = { series: Series[]; format: (value: number) => string; max?: number; small?: boolean };
+type Options = { series: Series[]; format?: (value: number) => string; max?: number };
 
 const LEFT = 44; // px for the values
 const RIGHT = 8;
@@ -20,6 +20,7 @@ export function roundUp(value: number): number {
 export class Chart {
   private samples: Sample[] = [];
   private marks: number[] = [];
+  private now = 0;
   private pointer: number | null = null;
 
   constructor(
@@ -38,15 +39,16 @@ export class Chart {
     new ResizeObserver(() => this.draw()).observe(canvas);
   }
 
-  show(samples: Sample[], marks: number[]) {
+  show(samples: Sample[], marks: number[], now: number) {
     this.samples = samples;
     this.marks = marks;
+    this.now = now;
     this.draw();
   }
 
   private draw() {
     const { canvas, samples } = this;
-    const { series, format, max } = this.options;
+    const { series, max } = this.options;
     const { clientWidth: width, clientHeight: height } = canvas;
     const g = canvas.getContext('2d');
     if (!g || width === 0) return;
@@ -55,8 +57,9 @@ export class Chart {
     g.scale(devicePixelRatio, devicePixelRatio);
     const style = getComputedStyle(canvas);
     const color = (name: string) => style.getPropertyValue(name);
-    const last = Math.max(samples.at(-1)?.step ?? 0, 1);
+    const last = Math.max(this.now, 1);
     const top = max ?? roundUp(Math.max(1, ...samples.flatMap((sample) => series.map(({ read }) => read(sample)))));
+    const format = this.options.format ?? onScale(top);
     const x = (step: number) => LEFT + (step / last) * (width - LEFT - RIGHT);
     const y = (value: number) => TOP + (1 - value / top) * (height - TOP - BOTTOM);
 
@@ -92,12 +95,12 @@ export class Chart {
     const near = others.reduce((a, b) => (Math.abs(b.step - step) < Math.abs(a.step - step) ? b : a), first);
     g.fillStyle = color('--text');
     g.fillRect(x(near.step), TOP, 1, height - TOP - BOTTOM);
-    this.tell(near, x(near.step));
+    this.tell(near, x(near.step), format);
   }
 
-  private tell(sample: Sample, x: number) {
+  private tell(sample: Sample, x: number, format: (value: number) => string) {
     const tip = element('tip');
-    const values = this.options.series.map(({ name, read }) => `${name}: ${this.options.format(read(sample))}`);
+    const values = this.options.series.map(({ name, read }) => `${name}: ${format(read(sample))}`);
     tip.textContent = [`Passo ${number.format(sample.step)}`, ...values].join('\n');
     tip.hidden = false;
     const box = this.canvas.getBoundingClientRect();

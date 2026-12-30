@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { onScale } from '../src/format';
 import { History } from '../src/history';
 import { parseStats, STATS_WORDS } from '../src/stats';
 
@@ -34,4 +35,9 @@ test('a long run keeps the same detail at the beginning and at the end', () => {
   const firstHalf = steps.filter((step) => step < last / 2).length;
   expect(firstHalf / steps.length).toBeGreaterThan(0.4);
   expect(firstHalf / steps.length).toBeLessThan(0.6);
+});
+
+test('small scales show decimals and large ones do not', () => {
+  expect([onScale(8)(3.44), onScale(5)(2.5), onScale(10)(5)]).toEqual(['3,4', '2,5', '5']);
+  expect(onScale(200)(104.4)).toBe('104');
 });

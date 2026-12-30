@@ -1,23 +1,22 @@
 import { Chart, type Series } from './chart';
 import { element } from './dom';
 import { decimal, number, percent } from './format';
-import { History, type Sample } from './history';
+import type { Sample } from './history';
 import { capacityOf } from './run';
 
 const MIN_MARK_GAP = 50;
 const LATEST = 6;
 const whole = (value: number) => number.format(value);
 
-/** Keeps the measures of the dish and shows them as numbers, charts and a table. */
+/** Shows the measures of the dish as numbers, charts and a table. */
 export class Metrics {
-  private history = new History();
   /** The steps when poison was poured. */
   marks: number[] = [];
   private readonly charts: Chart[];
   private readonly bars: { share: HTMLElement; bar: HTMLElement }[];
 
   constructor(size: number, neurons: number) {
-    const chart = (id: string, series: Series[], format: (value: number) => string, max?: number) =>
+    const chart = (id: string, series: Series[], format?: (value: number) => string, max?: number) =>
       new Chart(element<HTMLCanvasElement>(id), { series, format, max });
     const resistance: Series = { name: 'Resistência', color: '--resistant', read: ({ tolerance }) => tolerance };
     const capacity = capacityOf(size);
@@ -25,9 +24,9 @@ export class Metrics {
     this.charts = [
       chart('mini-chart', [resistance], percent.format, 1),
       chart('chart', [resistance, occupied], percent.format, 1),
-      chart('species-chart', [{ name: 'Espécies', color: '--text', read: ({ species }) => species }], whole),
-      chart('generation-chart', [{ name: 'Geração', color: '--text', read: (s) => s.meanGeneration }], whole),
-      chart('neurons-chart', [{ name: 'Neurônios', color: '--brain', read: (s) => s.neurons }], whole, neurons),
+      chart('species-chart', [{ name: 'Espécies', color: '--text', read: ({ species }) => species }]),
+      chart('generation-chart', [{ name: 'Geração', color: '--text', read: (s) => s.meanGeneration }]),
+      chart('neurons-chart', [{ name: 'Neurônios', color: '--brain', read: (s) => s.neurons }], undefined, neurons),
     ];
     this.bars = Array.from({ length: neurons }, (_, i) => {
       const [item, share, bar, label] = ['li', 'span', 'i', 'b'].map((tag) => document.createElement(tag));
@@ -39,12 +38,7 @@ export class Metrics {
     });
   }
 
-  get samples(): Sample[] {
-    return this.history.samples;
-  }
-
   clear() {
-    this.history = new History();
     this.marks = [];
   }
 
@@ -57,8 +51,7 @@ export class Metrics {
     if (step - (this.marks.at(-1) ?? -Infinity) >= MIN_MARK_GAP) this.marks.push(step);
   }
 
-  show(sample: Sample) {
-    this.history.add(sample);
+  show(sample: Sample, history: Sample[]) {
     const texts: Record<string, string> = {
       tolerance: percent.format(sample.tolerance),
       species: whole(sample.species),
@@ -71,9 +64,9 @@ export class Metrics {
       const text = texts[output.dataset.measure ?? ''];
       if (text !== undefined) output.textContent = text;
     }
-    for (const chart of this.charts) chart.show(this.samples, this.marks);
+    for (const chart of this.charts) chart.show(history, this.marks, sample.step);
     this.showBrains(sample.brainSizes);
-    this.showLatest();
+    this.showLatest(history);
   }
 
   private showBrains(shares: number[]) {
@@ -85,12 +78,12 @@ export class Metrics {
     }
   }
 
-  private showLatest() {
-    const kept = this.samples.length;
+  private showLatest(history: Sample[]) {
+    const kept = history.length;
     element('export-note').textContent =
-      `${whole(kept)} ${kept === 1 ? 'medida guardada' : 'medidas guardadas'} desta placa. Os arquivos levam também as regras e as doses.`;
+      `${whole(kept)} ${kept === 1 ? 'medida guardada' : 'medidas guardadas'} desta placa, sempre nos mesmos passos. Os arquivos levam também as regras e as doses.`;
     element('samples').replaceChildren(
-      ...this.samples
+      ...history
         .slice(-LATEST)
         .toReversed()
         .map((s) => {

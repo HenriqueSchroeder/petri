@@ -6,9 +6,9 @@ import { Families } from './families';
 import { MAX_NEURONS } from './layout';
 import { Metrics } from './metrics';
 import { type Level, parsePage, randomSeed } from './options';
+import { Recorder } from './recorder';
 import { Renderer } from './renderer';
 import type { Run } from './run';
-import { advanceWithDoses } from './schedule';
 import { type Dose, parseSetup, type Setup, settingsOf } from './setup';
 import { SetupForm } from './setup-form';
 import { ShareLink } from './share-link';
@@ -117,6 +117,7 @@ async function start() {
   sim.settings = settingsOf(run.setup);
   sim.reset(run.setup.seed);
   const renderer = new Renderer(sim, format, true);
+  const recorder = new Recorder(sim);
   const metrics = new Metrics(size, MAX_NEURONS);
   const camera = new Camera(size);
   const radius = element<HTMLInputElement>('radius');
@@ -144,7 +145,6 @@ async function start() {
   let view = 0;
   let speed = 2;
   let resumeSpeed = speed;
-  let dish = 0;
 
   const hint = element('hint');
   let hintTimer: ReturnType<typeof setTimeout> | undefined;
@@ -205,13 +205,13 @@ async function start() {
     }
     sim.settings = settingsOf(setup);
     sim.reset(setup.seed);
+    recorder.restart();
     metrics.clear();
     const families = new Families(size, setup.seed);
     xray.reset(families);
     tree.reset(families);
     camera.reset();
     form.follow(setup);
-    dish++;
     showRun();
   };
   const form = new SetupForm(run.setup, restart);
@@ -232,10 +232,10 @@ async function start() {
     onDose(dose);
     showRun();
   };
-  const fileName = () => `placa-${run.setup.seed}-passo-${metrics.samples.at(-1)?.step ?? 0}`;
-  element('export-csv').onclick = () => download(`${fileName()}.csv`, 'text/csv', toCsv(run, metrics.samples));
+  const fileName = () => `placa-${run.setup.seed}-passo-${recorder.history.samples.at(-1)?.step ?? 0}`;
+  element('export-csv').onclick = () => download(`${fileName()}.csv`, 'text/csv', toCsv(run, recorder.history.samples));
   element('export-json').onclick = () =>
-    download(`${fileName()}.json`, 'application/json', toJson(run, metrics.samples));
+    download(`${fileName()}.json`, 'application/json', toJson(run, recorder.history.samples));
 
   // A mouse click leaves the button focused, and the space key would press it again instead of pausing.
   addEventListener('click', ({ detail, target }) => {
@@ -268,9 +268,9 @@ async function start() {
 
   const measure = async () => {
     const { step } = sim;
-    const measured = dish;
+    const { history } = recorder;
     const stats = await sim.measure();
-    if (measured === dish) metrics.show({ ...stats, step });
+    if (history === recorder.history) metrics.show({ ...stats, step }, history.samples);
   };
   const glow = element<HTMLCanvasElement>('glow').getContext('2d');
   const drawGlow = () => {
@@ -321,9 +321,10 @@ async function start() {
         showRun();
       }
     }
-    if (speed > 0) advanceWithDoses(sim, speed, run.setup.doses, onDose);
+    if (speed > 0) recorder.advance(speed, run.setup.doses, onDose);
     tree.update().catch(crash);
     draw();
+    await recorder.settle();
     if (now - lastMeasure > MEASURE_EVERY_MS) {
       lastMeasure = now;
       drawGlow();
