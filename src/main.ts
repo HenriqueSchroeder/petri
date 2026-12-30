@@ -5,7 +5,7 @@ import { Families } from './families';
 import { Metrics } from './metrics';
 import { parseOptions, randomSeed, withSeed } from './options';
 import { Renderer } from './renderer';
-import { type Brush, Simulation } from './simulation';
+import { type Brush, DEFAULT_SETTINGS, Simulation } from './simulation';
 import { FamilyTree } from './tree';
 import { Xray } from './xray';
 
@@ -24,6 +24,7 @@ const VIEWS: [number, string][] = [
   [1, 'Resistência'],
   [2, 'Dieta'],
   [3, 'Ataque'],
+  [4, 'Cérebro'],
 ];
 const SPEEDS: [number, string][] = [
   [0, 'Pausa'],
@@ -138,7 +139,10 @@ async function start() {
   const mutation = element<HTMLInputElement>('mutation');
   mutation.value = String(sim.settings.mutationRate);
   mutation.oninput = () => {
+    const { mutationRate, resizeRate } = DEFAULT_SETTINGS;
     sim.settings.mutationRate = mutation.valueAsNumber;
+    // Gaining or losing a neuron is a copying error too, so one control rules both.
+    sim.settings.resizeRate = (resizeRate * mutation.valueAsNumber) / mutationRate;
   };
 
   setUpGuide();

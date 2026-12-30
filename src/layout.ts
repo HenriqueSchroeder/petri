@@ -1,6 +1,9 @@
 /** How the shader lays out its buffers. */
 export const CELL_BYTES = 64;
-export const GENOME_BYTES = 168;
+export const GENOME_BYTES = 312;
+export const MAX_NEURONS = 8;
+/** Word of the genome with one bit for each neuron in use. */
+export const ACTIVE_WORD = 77;
 export const FIELD_BYTES = 16;
 export const CELL_WORD = {
   energy: 8,

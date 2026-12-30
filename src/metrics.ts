@@ -2,6 +2,7 @@ import { drawChart, History, type Sample } from './chart';
 import { element } from './dom';
 
 const number = new Intl.NumberFormat('pt-BR');
+const decimal = new Intl.NumberFormat('pt-BR', { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 const percent = new Intl.NumberFormat('pt-BR', { style: 'percent', maximumFractionDigits: 0 });
 const MIN_MARK_GAP = 50;
 
@@ -32,6 +33,7 @@ export class Metrics {
     element('species').textContent = number.format(sample.species);
     element('population').textContent = number.format(sample.population);
     element('generation').textContent = number.format(Math.round(sample.meanGeneration));
+    element('neurons').textContent = decimal.format(sample.neurons);
     element('step').textContent = number.format(sample.step);
     this.draw();
   }

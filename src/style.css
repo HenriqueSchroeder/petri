@@ -184,6 +184,12 @@ i.sugar {
 i.waste {
   background: oklch(0.68 0.17 252);
 }
+i.small-brain {
+  background: oklch(0.45 0.07 246);
+}
+i.large-brain {
+  background: oklch(0.9 0.13 158);
+}
 i.dose {
   background: var(--poison);
 }

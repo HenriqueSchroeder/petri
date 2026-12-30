@@ -1,7 +1,7 @@
 import { beforeAll, expect, test } from 'vitest';
 import { decodeCell, think } from '../src/brain';
 import { Families } from '../src/families';
-import { CELL_BYTES, CELL_WORD } from '../src/layout';
+import { CELL_BYTES, CELL_WORD, GENOME_BYTES } from '../src/layout';
 import { type Overlay, Renderer } from '../src/renderer';
 import { Simulation } from '../src/simulation';
 import { ageText, verdict } from '../src/xray';
@@ -49,7 +49,7 @@ test('probing finds the nearest living cell and never reads outside the dish', a
   const sim = new Simulation(device, SIZE, 1);
   sim.clear(1);
   expect(await sim.probe(64.5, 64.5)).toBeNull();
-  sim.implant(64 * SIZE + 65, new Uint32Array(42), 9);
+  sim.implant(64 * SIZE + 65, new Uint32Array(GENOME_BYTES / 4), 9);
   expect((await sim.probe(64.5, 64.5))?.index).toBe(64 * SIZE + 65);
   expect(await sim.probe(62.5, 64.5)).toBeNull();
   for (const [x, y] of [
@@ -93,7 +93,7 @@ test('lighting a family or a branch keeps its color and turns the others gray', 
     [left, 5],
     [right, 9],
   ] as const) {
-    sim.implant(square, new Uint32Array(42), founder);
+    sim.implant(square, new Uint32Array(GENOME_BYTES / 4), founder);
     const tint = new Int16Array([30000, -20000]);
     device.queue.writeBuffer(sim.cells, square * CELL_BYTES + 60, tint);
   }

@@ -40,6 +40,7 @@ type Colony = { genome: Genome; founder: number };
 function plant(sim: Simulation, seed: number, colonyAt: (row: number, column: number, index: number) => Colony) {
   sim.clear(seed);
   sim.settings.mutationRate = 0;
+  sim.settings.resizeRate = 0;
   let index = 0;
   for (let row = 1; row < SIZE / COLONY_SPACING; row++) {
     for (let column = 1; column < SIZE / COLONY_SPACING; column++) {

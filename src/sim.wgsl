@@ -8,6 +8,10 @@ struct Params {
   mutation_size: f32,
   light: f32,
   toxin_decay: f32,
+  neuron_cost: f32,
+  resize_rate: f32,
+  first_neurons: u32, // 0 draws a size for each founder
+  unused: u32,
 }
 
 struct Cell {
@@ -23,8 +27,13 @@ struct Cell {
   tint: u32, // snorm16 x2: genome projection, used as species coordinates
 }
 
-const GENOME_WORDS = 42u;
-const GENOME_SIZE = 168u;
+const GENOME_WORDS = 78u;
+const MAX_NEURONS = 8u;
+// A neuron owns its 24 input weights and its 12 output weights, so it can be copied or lost whole.
+const NEURON_WORDS = 9u;
+const BIASES = 72u;
+const STEER = 75u;
+const ACTIVE = 77u; // one bit for each neuron in use; the others hold only zeros
 // Ancestry marks, written by the page's family tree. No rule reads them.
 const DEAD = 0xffffffffu;
 const FRESH = 0x80000000u;
@@ -70,6 +79,8 @@ fn weights(cell: u32, slot: u32) -> vec4f {
   return unpack4x8snorm(genomes[cell * GENOME_WORDS + slot]) * WEIGHT_SCALE;
 }
 
+fn neurons_of(cell: u32) -> u32 { return countOneBits(genomes[cell * GENOME_WORDS + ACTIVE]); }
+
 fn edge_over(a: Cell, b: Cell) -> f32 {
   return dot(a.chem.xy, b.chem.zw) - dot(a.chem.zw, b.chem.xy);
 }
@@ -94,8 +105,8 @@ fn think(@builtin(global_invocation_id) id: vec3u) {
   var crowd = 0.0;
   var best = -1e9;
   var dir = NO_TARGET;
-  let steer_a = weights(i, 39u);
-  let steer_b = weights(i, 40u);
+  let steer_a = weights(i, STEER);
+  let steer_b = weights(i, STEER + 1u);
   for (var d = 0u; d < 8u; d++) {
     let q = p + OFFSETS[d];
     if (!inside(q)) { continue; }
@@ -123,18 +134,17 @@ fn think(@builtin(global_invocation_id) id: vec3u) {
     vec4f(env.x, env.y, env.z, me.energy),
     vec4f(1.0, crowd / 8.0, me.age / LIFESPAN, unit(hash(rnd + 9u)) * 2.0 - 1.0),
   );
-  var hidden = vec4f(0.0);
-  for (var k = 0u; k < 6u; k++) {
-    let m = mat4x4f(weights(i, k * 4u), weights(i, k * 4u + 1u), weights(i, k * 4u + 2u), weights(i, k * 4u + 3u));
-    hidden += m * inputs[k];
+  var out = array<vec4f, 3>(weights(i, BIASES), weights(i, BIASES + 1u), weights(i, BIASES + 2u));
+  let working = genomes[i * GENOME_WORDS + ACTIVE];
+  for (var n = 0u; n < MAX_NEURONS; n++) {
+    if (((working >> n) & 1u) == 0u) { continue; }
+    let first = n * NEURON_WORDS;
+    var sum = 0.0;
+    for (var k = 0u; k < 6u; k++) { sum += dot(weights(i, first + k), inputs[k]); }
+    let signal = tanh(sum);
+    for (var k = 0u; k < 3u; k++) { out[k] += weights(i, first + 6u + k) * signal; }
   }
-  hidden = tanh(hidden);
-  var out: array<vec4f, 3>;
-  for (var k = 0u; k < 3u; k++) {
-    let b = 24u + k * 5u;
-    let m = mat4x4f(weights(i, b), weights(i, b + 1u), weights(i, b + 2u), weights(i, b + 3u));
-    out[k] = tanh(m * hidden + weights(i, b + 4u));
-  }
+  for (var k = 0u; k < 3u; k++) { out[k] = tanh(out[k]); }
 
   me.chem = mix(me.chem, out[0], 0.2);
   me.chem = vec4f(capped(me.chem.xy), capped(me.chem.zw));
@@ -152,7 +162,7 @@ fn think(@builtin(global_invocation_id) id: vec3u) {
   env.y += 0.6 * eaten.x - eaten.y;
   env.z += secretion * 0.003;
 
-  let upkeep = 0.006 + 0.003 * dot(me.chem, me.chem) + 0.010 * tolerance + 0.012 * secretion + 0.006 * me.energy;
+  let upkeep = 0.006 + P.neuron_cost * (f32(countOneBits(working)) - 4.0) + 0.003 * dot(me.chem, me.chem) + 0.010 * tolerance + 0.012 * secretion + 0.006 * me.energy;
   let poison = 0.12 * env.z * (1.0 - 0.95 * tolerance);
   me.energy = min(me.energy + eaten.x + eaten.y - upkeep - poison, MAX_ENERGY);
   me.age += 1.0;
@@ -191,6 +201,32 @@ fn resolve(@builtin(global_invocation_id) id: vec3u) {
   }
 }
 
+/// Position of the nth bit set in `bits`.
+fn nth_bit(bits: u32, nth: u32) -> u32 {
+  var left = bits;
+  for (var k = 0u; k < nth; k++) { left &= left - 1u; }
+  return firstTrailingBit(left);
+}
+
+struct Resize { working: u32, copied: u32, into: u32 }
+
+/// Rarely, a child is born with one neuron fewer, or with a copy of one of them.
+fn resize(working: u32, birth: u32) -> Resize {
+  var plan = Resize(working, NO_TARGET, NO_TARGET);
+  let r = hash(birth ^ 0x51ed270bu);
+  if (unit(r) >= P.resize_rate) { return plan; }
+  let count = countOneBits(working);
+  let chosen = nth_bit(working, hash(r) % count);
+  if ((hash(r + 1u) & 1u) == 0u) {
+    if (count > 1u) { plan.working = working & ~(1u << chosen); }
+  } else if (count < MAX_NEURONS) {
+    plan.copied = chosen;
+    plan.into = firstTrailingBit(~working);
+    plan.working = working | (1u << plan.into);
+  }
+  return plan;
+}
+
 fn tint_of(sum: vec2f) -> u32 {
   return pack2x16snorm(clamp(sum / 24.0, vec2f(-1.0), vec2f(1.0)));
 }
@@ -221,9 +257,19 @@ fn commit(@builtin(global_invocation_id) id: vec3u) {
   child.target_dir = NO_TARGET;
 
   let birth = hash3(i, P.step, P.seed ^ 0x9e3779b9u);
+  let plan = resize(genomes[parent_index * GENOME_WORDS + ACTIVE], birth);
   var sum = vec2f(0.0);
-  for (var w = 0u; w < GENOME_WORDS; w++) {
-    var genes = unpack4x8snorm(genomes[parent_index * GENOME_WORDS + w]);
+  for (var w = 0u; w < ACTIVE; w++) {
+    let neuron = w / NEURON_WORDS;
+    let part = w % NEURON_WORDS;
+    if (neuron < MAX_NEURONS && ((plan.working >> neuron) & 1u) == 0u) {
+      newborn[i * GENOME_WORDS + w] = 0u;
+      continue;
+    }
+    let origin = select(w, plan.copied * NEURON_WORDS + part, neuron == plan.into);
+    var genes = unpack4x8snorm(genomes[parent_index * GENOME_WORDS + origin]);
+    // The twins share the work at first, so the copy alone changes nothing until one of them mutates.
+    if (plan.into != NO_TARGET && part >= 6u && (neuron == plan.into || neuron == plan.copied)) { genes *= 0.5; }
     for (var k = 0u; k < 4u; k++) {
       let r = hash(birth + w * 4u + k);
       if (unit(r) < P.mutation_rate) {
@@ -233,6 +279,7 @@ fn commit(@builtin(global_invocation_id) id: vec3u) {
     }
     newborn[i * GENOME_WORDS + w] = pack4x8snorm(genes);
   }
+  newborn[i * GENOME_WORDS + ACTIVE] = plan.working;
   newborn[mark_at(i)] = genomes[mark_at(parent_index)];
   child.tint = tint_of(sum);
   cells[i] = child;
@@ -284,7 +331,13 @@ fn diffuse(@builtin(global_invocation_id) id: vec3u) {
 
 fn found(i: u32, genome_seed: u32) {
   var sum = vec2f(0.0);
-  for (var w = 0u; w < GENOME_WORDS; w++) {
+  let neurons = select(P.first_neurons, 1u + hash(genome_seed ^ 0x2545f491u) % MAX_NEURONS, P.first_neurons == 0u);
+  genomes[i * GENOME_WORDS + ACTIVE] = (1u << neurons) - 1u;
+  for (var w = 0u; w < ACTIVE; w++) {
+    if (w >= neurons * NEURON_WORDS && w < BIASES) {
+      genomes[i * GENOME_WORDS + w] = 0u;
+      continue;
+    }
     var genes = vec4f(0.0);
     for (var k = 0u; k < 4u; k++) {
       genes[k] = (unit(hash3(genome_seed, w * 4u + k, 17u)) * 2.0 - 1.0) * 0.6;
@@ -331,7 +384,8 @@ fn paint(@builtin(global_invocation_id) id: vec3u) {
 
 @compute @workgroup_size(8, 8)
 fn measure(@builtin(global_invocation_id) id: vec3u) {
-  let c = cells[at(vec2i(id.xy))];
+  let i = at(vec2i(id.xy));
+  let c = cells[i];
   if (c.alive == 0u) { return; }
   let traits = unpack4x8snorm(c.traits);
   atomicAdd(&stats[0], 1u);
@@ -342,6 +396,7 @@ fn measure(@builtin(global_invocation_id) id: vec3u) {
   atomicAdd(&stats[5], (c.generation + 2u) >> 2u);
   let bin = vec2u(clamp((unpack2x16snorm(c.tint) + 1.0) * 12.0, vec2f(0.0), vec2f(23.0)));
   atomicAdd(&stats[8u + bin.y * 24u + bin.x], 1u);
+  atomicAdd(&stats[8u + 576u + neurons_of(i) - 1u], 1u);
 }
 
 /// Reports who each living cell descends from since the last census, and marks it as the new ancestor.

@@ -64,6 +64,7 @@ test('children carry the genome of their own founder, changed only by mutation',
     for (const i of await livingCells(sim)) founders.set(founderOf(i, firstCells), genomeOf(firstGenomes, i));
     expect(founders.size).toBeGreaterThan(2);
     sim.settings.mutationRate = mutationRate;
+    sim.settings.resizeRate = 0;
     sim.advance(200);
     const cells = await words(sim, sim.cells);
     const genomes = await words(sim, sim.genomes);

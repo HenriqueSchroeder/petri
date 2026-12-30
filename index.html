@@ -27,6 +27,7 @@
         <p data-view="1" hidden><i class="weak"></i>Não resiste ao veneno <i class="resistant"></i>Resiste</p>
         <p data-view="2" hidden><i class="sugar"></i>Come açúcar <i class="waste"></i>Come restos</p>
         <p data-view="3" hidden>Cada cor é um tipo de ataque. Mais clara, mais forte.</p>
+        <p data-view="4" hidden><i class="small-brain"></i>1 neurônio <i class="large-brain"></i>8 neurônios</p>
       </div>
       <fieldset id="speeds" class="segments"><legend>Velocidade</legend></fieldset>
     </main>
@@ -44,6 +45,7 @@
           <div><dt>Espécies</dt><dd id="species">–</dd></div>
           <div><dt>Geração</dt><dd id="generation">–</dd></div>
         </dl>
+        <p class="plate">Tamanho médio do cérebro: <span id="neurons">–</span> neurônios</p>
       </section>
 
       <section id="xray" hidden>
@@ -69,7 +71,8 @@
           <button id="xray-family" type="button" aria-pressed="false">Acender a família dela</button>
           <details>
             <summary>Ver o cérebro</summary>
-            <canvas id="brain" role="img" aria-label="Rede neural da célula: 24 entradas, 4 neurônios e 12 saídas"></canvas>
+            <canvas id="brain" role="img" aria-label="Rede neural da célula: 24 entradas, de 1 a 8 neurônios e 12 saídas"></canvas>
+            <p id="xray-neurons"></p>
             <p><i class="line push"></i>empurra para cima <i class="line pull"></i>puxa para baixo</p>
           </details>
         </div>
@@ -108,6 +111,7 @@
         <h3>Uma placa cheia de seres inventados</h3>
         <p>Cada pontinho é uma célula. Ela come, gasta energia, disputa espaço, envelhece e morre. Tem também um cérebro minúsculo, que decide o que comer e para onde crescer.</p>
         <p>Ninguém programou o melhor cérebro. No começo todos são sorteados, e a maioria é ruim. Quem consegue sobreviver se copia, e a cópia sai com pequenos erros. Alguns erros ajudam, e esses se espalham.</p>
+        <p>O cérebro também muda de tamanho. De vez em quando uma filha nasce com um neurônio a mais, copiado de outro, ou com um a menos. Cada neurônio gasta energia, então cérebro grande só se espalha quando compensa.</p>
         <h3>O que acontece com o veneno</h3>
         <div class="story">
           <figure><img src="/story-before.png" width="320" height="320" loading="lazy" alt="Placa com células azuis e algumas manchas amarelas" /><figcaption>Antes: só as amarelas resistem.</figcaption></figure>
@@ -135,13 +139,15 @@
         <h3>Resumo</h3>
         <p>Um autômato celular em que cada célula tem a própria rede neural, sem treino e sem gradiente. Os pesos só mudam por mutação na cópia, e a única pontuação é continuar vivo. Roda inteiro na GPU, com WebGPU e TypeScript, sem servidor.</p>
         <h3>A rede de cada célula</h3>
-        <pre>24 entradas ─▶ 4 neurônios (tanh) ─▶ 12 saídas
-vizinhança       96 pesos               60 pesos
+        <pre>24 entradas ─▶ 1 a 8 neurônios (tanh) ─▶ 12 saídas
+vizinhança     24 pesos por neurônio     12 por neurônio
 comida, veneno                 ataque, defesa, memória,
 energia, idade                 dieta, resistência, secreção
 
-+ 6 pesos para escolher a direção de reprodução
-= 162 pesos em uso, de 1 byte cada, num genoma de 168</pre>
++ 12 constantes das saídas e 6 pesos para escolher
+  a direção de reprodução
+= 54 a 306 pesos, de 1 byte cada, num genoma de 312</pre>
+        <p>Em 1% dos nascimentos a rede ganha ou perde um neurônio inteiro. O novo é cópia de outro, e os dois dividem o trabalho pela metade. A cópia sozinha quase não muda o comportamento; a diferença vem das mutações seguintes. A ideia imita a duplicação de genes.</p>
         <p>A placa padrão tem 384 × 384 posições, com cerca de 110 mil redes rodando ao mesmo tempo.</p>
         <p>Em "Examinar uma célula", a página lê esse genoma da GPU e refaz a conta em TypeScript, para responder o que a célula faria em outra situação. Um teste compara essa conta com a do shader.</p>
         <h3>Árvore genealógica sem registrar nascimentos</h3>

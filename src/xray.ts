@@ -146,6 +146,8 @@ export class Xray {
     };
     element('xray-id').textContent =
       `Família ${this.families.numberOf(cell.founder)}, geração ${number.format(cell.generation)}, idade ${ageText(cell.age)}`;
+    element('xray-neurons').textContent =
+      probe.neurons.length === 1 ? '1 neurônio no meio' : `${probe.neurons.length} neurônios no meio`;
     bar('xray-energy', cell.energy / MAX_ENERGY);
     bar('xray-tolerance', now.tolerance);
     element('xray-diet').style.setProperty('--share', `${Math.round((1 - now.diet) * 50)}%`);
