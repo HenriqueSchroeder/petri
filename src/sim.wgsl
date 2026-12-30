@@ -227,17 +227,30 @@ fn resize(working: u32, birth: u32) -> Resize {
   return plan;
 }
 
-/// The projection of a genome used as species coordinates. Every neuron counts the same way wherever it sits, with its
-/// input weights averaged and its output weights added, so a copied neuron does not make a child look like a stranger.
-struct Portrait { senses: vec2f, rest: vec2f }
+/// The projection of a genome used as species coordinates. Every neuron counts the same way wherever it sits. Its input
+/// weights count in proportion to its output weights, which twins share, so a copied neuron leaves the color as it was.
+struct Portrait { senses: vec2f, strength: f32, rest: vec2f, inputs: vec2f, outputs: f32 }
 fn paint_gene(portrait: ptr<function, Portrait>, w: u32, k: u32, gene: f32) {
   let in_neuron = w < BIASES;
-  let h = hash(select(w, w % NEURON_WORDS, in_neuron) * 4u + k + 7919u);
+  let part = w % NEURON_WORDS;
+  let h = hash(select(w, part, in_neuron) * 4u + k + 7919u);
   let signed_gene = gene * vec2f(select(-1.0, 1.0, (h & 1u) == 1u), select(-1.0, 1.0, (h & 2u) == 2u));
-  if (in_neuron && w % NEURON_WORDS < 6u) { (*portrait).senses += signed_gene; } else { (*portrait).rest += signed_gene; }
+  if (in_neuron && part < 6u) {
+    (*portrait).inputs += signed_gene;
+    return;
+  }
+  (*portrait).rest += signed_gene;
+  if (!in_neuron) { return; }
+  (*portrait).outputs += abs(gene);
+  if (part == NEURON_WORDS - 1u && k == 3u) {
+    (*portrait).senses += (*portrait).inputs * (*portrait).outputs;
+    (*portrait).strength += (*portrait).outputs;
+    (*portrait).inputs = vec2f(0.0);
+    (*portrait).outputs = 0.0;
+  }
 }
-fn tint_of(portrait: Portrait, working: u32) -> u32 {
-  let sum = portrait.senses / f32(max(countOneBits(working), 1u)) + portrait.rest;
+fn tint_of(portrait: Portrait) -> u32 {
+  let sum = portrait.senses / max(portrait.strength, 0.001) + portrait.rest;
   return pack2x16snorm(clamp(sum / 16.0, vec2f(-1.0), vec2f(1.0)));
 }
 
@@ -287,7 +300,7 @@ fn commit(@builtin(global_invocation_id) id: vec3u) {
   }
   newborn[i * GENOME_WORDS + ACTIVE] = plan.working;
   newborn[mark_at(i)] = genomes[mark_at(parent_index)];
-  child.tint = tint_of(portrait, plan.working);
+  child.tint = tint_of(portrait);
   cells[i] = child;
 }
 
@@ -357,7 +370,7 @@ fn found(i: u32, genome_seed: u32) {
   c.alive = 1u;
   c.target_dir = NO_TARGET;
   c.founder = genome_seed;
-  c.tint = tint_of(portrait, (1u << neurons) - 1u);
+  c.tint = tint_of(portrait);
   cells[i] = c;
 }
 
