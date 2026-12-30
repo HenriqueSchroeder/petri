@@ -2,6 +2,7 @@ export type Point = { x: number; y: number };
 export type Frame = Point & { width: number; height: number };
 
 const MARGIN = 26;
+const RIM = 2; // squares next to the glass where nothing lives, as in the shader
 export const MAX_ZOOM = 24;
 
 /** Maps canvas pixels to dish cells. Zoom 1 fits the whole dish in the frame, and zooming in fills the canvas around it. */
@@ -50,6 +51,20 @@ export class Camera {
   clamp({ x, y }: Point): Point {
     const inside = (value: number) => Math.min(Math.max(value, 0), this.size);
     return { x: inside(x), y: inside(y) };
+  }
+
+  /** Whether a brush at this point touches any square where cells can live. */
+  reaches({ x, y }: Point, radius: number): boolean {
+    return Math.hypot(x - this.size / 2, y - this.size / 2) < this.size / 2 - RIM + radius;
+  }
+
+  /** Pans just enough to bring a point into the frame. The zoom stays. */
+  reveal({ x, y }: Point, margin: number) {
+    const { scale, frame } = this;
+    const outside = (offset: number, half: number) => offset - Math.min(Math.max(offset, -half), half);
+    const dx = outside((x - this.x) * scale, Math.max(frame.width / 2 - margin, 0));
+    const dy = outside((y - this.y) * scale, Math.max(frame.height / 2 - margin, 0));
+    if (dx !== 0 || dy !== 0) this.pan(-dx, -dy);
   }
 
   private moveTo(x: number, y: number) {

@@ -29,3 +29,28 @@ test('the whole dish sits in the middle of its frame, wherever the frame is', ()
   expect(camera.toDish({ x: 600, y: 0 }).y).toBeLessThan(0);
   expect(camera.toDish({ x: 300, y: 300 }).x).toBeLessThan(0);
 });
+
+test('a point counts only when its brush reaches the squares where cells live', () => {
+  const camera = cameraOf();
+  expect(camera.reaches({ x: 192, y: 192 }, 0)).toBe(true);
+  expect(camera.reaches({ x: 1, y: 192 }, 0)).toBe(false);
+  expect(camera.reaches({ x: 10, y: 10 }, 0)).toBe(false); // a corner of the square grid, outside the circle
+  expect(camera.reaches({ x: -20, y: 192 }, 20)).toBe(false);
+  expect(camera.reaches({ x: -20, y: 192 }, 23)).toBe(true);
+});
+
+test('revealing a cell pans it into the frame without zooming', () => {
+  const camera = cameraOf();
+  camera.zoomAt(camera.center, 6);
+  const before = { ...camera };
+  camera.reveal({ x: 200, y: 192 }, 40);
+  expect({ ...camera }).toEqual(before);
+  camera.reveal({ x: 60, y: 300 }, 40);
+  const pixel = {
+    x: camera.center.x + (60 - camera.x) * camera.scale,
+    y: camera.center.y + (300 - camera.y) * camera.scale,
+  };
+  expect(camera.zoom).toBe(before.zoom);
+  expect(pixel.x).toBeCloseTo(240, 6);
+  expect(pixel.y).toBeCloseTo(560, 6);
+});

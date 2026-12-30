@@ -50,6 +50,7 @@ const FLOOD_DOSE = 0.6;
 const MEASURE_EVERY_MS = 400;
 const HINT_MS = 5_000;
 const PORTRAIT_CELLS = 14;
+const CELL_MARGIN = 40; // px
 
 function stop(message: string, error?: unknown) {
   if (error) console.error(error);
@@ -247,6 +248,10 @@ async function start() {
     setSpeed(speed === 0 ? resumeSpeed : 0);
   });
 
+  /** Opening the panel moves the frame, and the cell must not end up behind it. */
+  const keepCellInView = () => {
+    if (xray.position) camera.reveal(xray.position, CELL_MARGIN * devicePixelRatio);
+  };
   const frameElement = element('frame');
   const resize = new ResizeObserver(() => {
     const ratio = devicePixelRatio;
@@ -262,6 +267,7 @@ async function start() {
             height: inner.height * ratio,
           }
         : { x: 0, y: 0, width: canvas.width, height: canvas.height };
+    keepCellInView();
   });
   resize.observe(canvas);
   resize.observe(frameElement);
@@ -289,7 +295,10 @@ async function start() {
     const x = camera.x + (canvas.width / 2 - center.x) / scale;
     const y = camera.y + (canvas.height / 2 - center.y) / scale;
     renderer.draw(context.getCurrentTexture(), { x, y, scale }, view, {
-      cursor: input.cursor ? { ...input.cursor, radius: cursorRadius() } : undefined,
+      cursor:
+        input.cursor && camera.reaches(input.cursor, cursorRadius())
+          ? { ...input.cursor, radius: cursorRadius() }
+          : undefined,
       marker: position ? { ...position, radius: Math.max(0.75, (7 * devicePixelRatio) / scale) } : undefined,
       lit,
     });
@@ -300,7 +309,8 @@ async function start() {
 
   let lastMeasure = -Infinity;
   const frame = async (now: number) => {
-    const strokes = input.takeStrokes();
+    const reach = tool === 'examine' ? 0 : radius.valueAsNumber;
+    const strokes = input.takeStrokes().filter((point) => camera.reaches(point, reach));
     if (strokes.length > 0 && hint.textContent) tell('');
     if (tool === 'examine') {
       const point = strokes.at(-1);
@@ -311,6 +321,7 @@ async function start() {
           pausedToExamine = true;
         }
         await xray.examine(point.x, point.y);
+        keepCellInView();
       }
     } else if (strokes.length > 0) {
       const strength = tool === 'seed' ? input.press : STRENGTH[tool];

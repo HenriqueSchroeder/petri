@@ -170,7 +170,9 @@ fn close_up(pos: vec2f, background: vec3f) -> vec3f {
   }
 
   let ring = abs(distance(pos, V.cursor) - V.cursor_radius) * V.scale;
-  color = mix(color, vec3f(0.9), (1.0 - smoothstep(0.6, 1.8, ring)) * step(0.01, V.cursor_radius));
+  let ringed = (1.0 - smoothstep(0.6, 1.8, ring)) * step(0.01, V.cursor_radius);
+  color = mix(color, vec3f(0.9), ringed);
+  alpha = max(alpha, ringed);
   // Light inside dark, so it shows over any color.
   let mark = abs(distance(pos, V.marker) - V.marker_radius) * V.scale;
   let marked = step(0.01, V.marker_radius);
