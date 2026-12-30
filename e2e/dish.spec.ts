@@ -78,6 +78,9 @@ test('each color mode explains itself', async ({ page }) => {
   await expect(page.getByText('Não resiste ao veneno')).toBeHidden();
   await page.getByRole('button', { name: 'Resistência' }).click();
   await expect(page.getByText('Não resiste ao veneno')).toBeVisible();
+  await page.getByRole('button', { name: 'Cérebro' }).click();
+  await expect(page.locator('#reading').getByText('8 neurônios')).toBeVisible();
+  expect(await value(page, 'neurons')).toBeGreaterThan(1);
 });
 
 test('the guide explains the project at two levels and does not steal the space key', async ({ page }) => {
@@ -136,7 +139,8 @@ test('the brush works from the keyboard', async ({ page }) => {
 
 test('examining a cell pauses the dish and follows the cell until it dies', async ({ page }) => {
   const problems = await open(page);
-  await expect.poll(() => value(page, 'step')).toBeGreaterThan(150);
+  await page.getByRole('button', { name: 'Rápida' }).click(); // a software GPU draws few frames per second
+  await expect.poll(() => value(page, 'step')).toBeGreaterThan(300);
   await page.getByRole('button', { name: 'Examinar uma célula' }).click();
   const xray = page.locator('#xray');
   const dish = await page.locator('#dish').boundingBox();
@@ -157,6 +161,7 @@ test('examining a cell pauses the dish and follows the cell until it dies', asyn
   await xray.locator('summary').focus();
   await page.keyboard.press('Space');
   await expect(xray.locator('#brain')).toBeVisible();
+  await expect(xray.locator('#xray-neurons')).toHaveText(/^[1-8] neurônios? no meio$/);
   await expect(page.getByRole('button', { name: 'Pausa' })).toHaveAttribute('aria-pressed', 'true');
 
   const all = await page.locator('#dish').screenshot();
@@ -174,7 +179,8 @@ test('examining a cell pauses the dish and follows the cell until it dies', asyn
 
 test('closing the panel lets the dish run again', async ({ page }) => {
   await open(page);
-  await expect.poll(() => value(page, 'step')).toBeGreaterThan(150);
+  await page.getByRole('button', { name: 'Rápida' }).click(); // a software GPU draws few frames per second
+  await expect.poll(() => value(page, 'step')).toBeGreaterThan(300);
   await page.getByRole('button', { name: 'Examinar uma célula' }).click();
   await page.locator('#dish').click();
   await expect(page.getByRole('button', { name: 'Pausa' })).toHaveAttribute('aria-pressed', 'true');

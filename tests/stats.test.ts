@@ -3,7 +3,16 @@ import { History } from '../src/chart';
 import { parseStats, STATS_WORDS } from '../src/stats';
 
 test('an empty dish reports zeros instead of NaN', () => {
-  expect(Object.values(parseStats(new Uint32Array(STATS_WORDS)))).toEqual(Array(8).fill(0));
+  expect(Object.values(parseStats(new Uint32Array(STATS_WORDS))).flat()).toEqual(Array(17).fill(0));
+});
+
+test('brain sizes are shares of the living cells', () => {
+  const words = new Uint32Array(STATS_WORDS);
+  words[0] = 100;
+  words.set([25, 0, 0, 0, 0, 0, 0, 75], STATS_WORDS - 8);
+  const { brainSizes, neurons } = parseStats(words);
+  expect(brainSizes).toEqual([0.25, 0, 0, 0, 0, 0, 0, 0.75]);
+  expect(neurons).toBe(6.25);
 });
 
 test('species ignores groups below 0.2% of the population', () => {

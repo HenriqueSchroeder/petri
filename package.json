@@ -13,6 +13,7 @@
     "lint": "biome check .",
     "test:e2e": "playwright test",
     "experiment:fading": "vitest run --config experiments/vitest.config.ts fading",
+    "experiment:brains": "vitest run --config experiments/vitest.config.ts brains",
     "experiment:dose": "vitest run --config experiments/vitest.config.ts dose"
   },
   "devDependencies": {

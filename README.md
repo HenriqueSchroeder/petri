@@ -2,7 +2,7 @@
 
 A living Petri dish in the browser. Every cell carries its own tiny neural
 network. Nobody trains it: cells that survive copy themselves, the copies have
-errors, and selection does the rest.
+errors, and selection does the rest. Even the size of the brain evolves.
 
 | Colonies meet (step 120)                        | About a hundred species (step 3,000)       | Up close                                      |
 | ----------------------------------------------- | ------------------------------------------ | --------------------------------------------- |
@@ -40,7 +40,7 @@ Open the address Vite prints. The interface is in Portuguese:
 | Examinar uma célula            | Pause on one cell: its brain, what it would do in trouble, its family  |
 | Envenenar a placa inteira      | One dose of poison over the whole dish                                 |
 | Árvore das famílias            | Who descends from whom; click a branch to light it on the dish         |
-| Cor mostra                     | Color by species, poison resistance, diet or attack                    |
+| Cor mostra                     | Color by species, poison resistance, diet, attack or brain size        |
 | Taxa de mutação                | Mutation rate; at zero, evolution can only pick among existing genomes |
 | Wheel, right button, space     | Zoom, pan, pause                                                       |
 
@@ -65,13 +65,16 @@ canvas drawn by the other one.
 Yes, and you can check. The experiments transplant only genomes into a fresh dish
 and make them compete.
 
-- Dishes with mutation took **96% to 99.7%** against dishes where selection could
+- Dishes with mutation took **86% to 98.8%** against dishes where selection could
   only pick among the original random genomes (five seeds).
-- Resistance is inherited: lineages that lived with poison took **82% to over 99%** of a
+- Resistance is inherited: lineages that lived with poison took **94% to 100%** of a
   poisoned dish.
 - One large dose or many small ones, with the same total poison? **It depends on the
   total.** With little poison, one dose left more resistance. With more, small doses
   did (eight seeds, always in the same direction).
+- Brains can gain or lose neurons. Dishes that kept being poisoned ended with **larger
+  brains** than their unpoisoned copies in eight seeds of eight, but in a direct duel the
+  larger brain won only some of the time.
 
 These are invented rules, not medical evidence. Method, tables and limits are in
 [docs/experiments.md](docs/experiments.md). The rules of the world are in
@@ -89,6 +92,7 @@ These are invented rules, not medical evidence. Method, tables and limits are in
 | `SEED=1 npm run experiment`        | Evolution experiment, about a minute per seed on an integrated GPU |
 | `SEED=1 npm run experiment:dose`   | Dose experiment, about a minute per seed                           |
 | `SEED=1 npm run experiment:fading` | Whether resistance fades between doses                             |
+| `SEED=1 npm run experiment:brains` | Whether larger brains win                                          |
 | `npm run snapshots`                | Regenerates the images above                                       |
 
 ## Credits

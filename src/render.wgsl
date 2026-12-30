@@ -21,8 +21,9 @@ struct Cell {
 @group(0) @binding(2) var<storage, read> field: array<vec4f>;
 @group(0) @binding(3) var<storage, read> genomes: array<u32>;
 
-// The ancestry marks that follow the genomes, as in sim.wgsl.
-const GENOME_WORDS = 42u;
+// The genome layout and the ancestry marks that follow the genomes, as in sim.wgsl.
+const GENOME_WORDS = 78u;
+const ACTIVE = 77u;
 const LIT = 0x40000000u;
 
 @vertex fn vertex(@builtin(vertex_index) i: u32) -> @builtin(position) vec4f {
@@ -50,21 +51,24 @@ fn field_at(p: vec2i) -> vec4f {
   return field[q.y * u32(V.size) + q.x];
 }
 
+fn index_of(p: vec2i) -> u32 {
+  let q = vec2u(clamp(p, vec2i(0), vec2i(i32(V.size) - 1)));
+  return q.y * u32(V.size) + q.x;
+}
 fn is_lit(c: Cell, p: vec2i) -> bool {
   if (V.lit == 0u) { return true; }
   if (V.lit == 1u) { return c.founder == V.family; }
-  let q = vec2u(clamp(p, vec2i(0), vec2i(i32(V.size) - 1)));
   let size = u32(V.size);
-  return (genomes[size * size * GENOME_WORDS + q.y * size + q.x] & LIT) != 0u;
+  return (genomes[size * size * GENOME_WORDS + index_of(p)] & LIT) != 0u;
 }
 
 fn pigment(c: Cell, p: vec2i) -> vec3f {
-  let color = natural_pigment(c);
+  let color = natural_pigment(c, p);
   if (is_lit(c, p)) { return color; }
   return vec3f(dot(color, vec3f(0.2, 0.7, 0.1))) * 0.16;
 }
 
-fn natural_pigment(c: Cell) -> vec3f {
+fn natural_pigment(c: Cell, p: vec2i) -> vec3f {
   let t = unpack2x16snorm(c.tint);
   let traits = unpack4x8snorm(c.traits);
   if (V.mode == 1.0) { // resistance
@@ -76,6 +80,10 @@ fn natural_pigment(c: Cell) -> vec3f {
   }
   if (V.mode == 3.0) { // attack direction and strength
     return oklch(0.35 + 0.4 * length(c.chem.xy), 0.15, atan2(c.chem.y, c.chem.x));
+  }
+  if (V.mode == 4.0) { // neurons, from 1 to 8
+    let share = (f32(countOneBits(genomes[index_of(p) * GENOME_WORDS + ACTIVE])) - 1.0) / 7.0;
+    return oklch(mix(0.32, 0.9, share), mix(0.06, 0.13, share), mix(4.3, 2.75, share));
   }
   return oklch(clamp(0.67 + t.y * 0.5, 0.48, 0.88), 0.155, t.x * 11.0 + 0.6);
 }

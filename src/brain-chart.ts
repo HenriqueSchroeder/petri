@@ -1,4 +1,4 @@
-import { firstLayer, HIDDEN, INPUTS, OUTPUTS, type Probe, secondLayer, type Thought } from './brain';
+import { firstLayer, INPUTS, OUTPUTS, type Probe, secondLayer, type Thought } from './brain';
 
 const INPUT_LABELS: [string, number][] = [
   ['Seu estado', 8],
@@ -23,7 +23,7 @@ const OUTPUT_LABELS: [string, number][] = [
 ];
 
 /** Line thickness is how much each connection weighs in this very moment, not its raw weight. */
-export function drawBrain(canvas: HTMLCanvasElement, { weights }: Probe, { inputs, hidden }: Thought) {
+export function drawBrain(canvas: HTMLCanvasElement, { weights, neurons }: Probe, { inputs, hidden }: Thought) {
   const { clientWidth: width, clientHeight: height } = canvas;
   const g = canvas.getContext('2d');
   if (!g || width === 0) return;
@@ -36,7 +36,7 @@ export function drawBrain(canvas: HTMLCanvasElement, { weights }: Probe, { input
   const y = (index: number, count: number) => ((index + 0.5) / count) * height;
 
   const wire = (layer: number, from: number, to: number, strength: number) => {
-    const [startCount, endCount] = layer === 0 ? [INPUTS, HIDDEN] : [HIDDEN, OUTPUTS];
+    const [startCount, endCount] = layer === 0 ? [INPUTS, neurons.length] : [neurons.length, OUTPUTS];
     g.strokeStyle = (strength > 0 ? push : pull) ?? '';
     g.globalAlpha = Math.min(Math.abs(strength), 1) * 0.9;
     g.lineWidth = Math.min(Math.abs(strength) * 1.6, 3.5);
@@ -45,16 +45,16 @@ export function drawBrain(canvas: HTMLCanvasElement, { weights }: Probe, { input
     g.lineTo(columns[layer + 1] ?? 0, y(to, endCount));
     g.stroke();
   };
-  for (let neuron = 0; neuron < HIDDEN; neuron++) {
-    for (const [input, value] of inputs.entries()) wire(0, input, neuron, value * firstLayer(weights, input, neuron));
+  for (const [i, neuron] of neurons.entries()) {
+    for (const [input, value] of inputs.entries()) wire(0, input, i, value * firstLayer(weights, input, neuron));
     for (let output = 0; output < OUTPUTS; output++) {
-      wire(1, neuron, output, (hidden[neuron] ?? 0) * secondLayer(weights, neuron, output));
+      wire(1, i, output, (hidden[i] ?? 0) * secondLayer(weights, neuron, output));
     }
   }
 
   g.globalAlpha = 1;
   g.fillStyle = quiet ?? '';
-  for (const [column, count] of [INPUTS, HIDDEN, OUTPUTS].entries()) {
+  for (const [column, count] of [INPUTS, neurons.length, OUTPUTS].entries()) {
     for (let i = 0; i < count; i++) {
       g.beginPath();
       g.arc(columns[column] ?? 0, y(i, count), column === 1 ? 5 : 2.5, 0, Math.PI * 2);

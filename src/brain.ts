@@ -1,12 +1,12 @@
 import { hash, hash3, unit } from './hash';
-import { CELL_BYTES, CELL_WORD } from './layout';
+import { CELL_BYTES, CELL_WORD, MAX_NEURONS } from './layout';
 
 const CELL_WORDS = CELL_BYTES / 4;
 const LIFESPAN = 300;
 const WEIGHT_SCALE = 2;
 export const INPUTS = 24;
-export const HIDDEN = 4;
 export const OUTPUTS = 12;
+const NEURON_GENES = INPUTS + OUTPUTS;
 
 export type Cell = {
   alive: boolean;
@@ -29,10 +29,13 @@ export type Probe = {
   neighbors: Cell[];
   place: Place;
   weights: Float32Array;
+  /** Which of the eight places for neurons are in use. */
+  neurons: number[];
 };
 
 export type Thought = {
   inputs: number[];
+  /** One value for each neuron in use. */
   hidden: number[];
   outputs: number[];
   /** From 1, only sugar, to -1, only waste. */
@@ -60,14 +63,18 @@ export function decodeGenome(buffer: ArrayBuffer): Float32Array {
   return Float32Array.from(new Int8Array(buffer), (gene) => Math.max(gene / 127, -1) * WEIGHT_SCALE);
 }
 
+export const neuronsIn = (active: number) =>
+  Array.from({ length: MAX_NEURONS }, (_, neuron) => neuron).filter((neuron) => (active >> neuron) & 1);
+
 /** Strength of the connection between two neurons, in the layout the shader uses. */
-export const firstLayer = (weights: Float32Array, input: number, neuron: number) => weights[input * 4 + neuron] ?? 0;
+export const firstLayer = (weights: Float32Array, input: number, neuron: number) =>
+  weights[neuron * NEURON_GENES + input] ?? 0;
 export const secondLayer = (weights: Float32Array, neuron: number, output: number) =>
-  weights[96 + (output >> 2) * 20 + neuron * 4 + (output & 3)] ?? 0;
-const bias = (weights: Float32Array, output: number) => secondLayer(weights, HIDDEN, output);
+  weights[neuron * NEURON_GENES + INPUTS + output] ?? 0;
+const bias = (weights: Float32Array, output: number) => weights[MAX_NEURONS * NEURON_GENES + output] ?? 0;
 
 /** Runs the cell's network as the next step would. `place` lets us ask what it would do somewhere else. */
-export function think({ index, step, seed, cell, neighbors, place, weights }: Probe): Thought {
+export function think({ index, step, seed, cell, neighbors, place, weights, neurons }: Probe): Thought {
   const crowd = neighbors.length;
   const average = (read: (cell: Cell) => number[]) =>
     [0, 1, 2, 3].map((i) => neighbors.reduce((sum, other) => sum + (read(other)[i] ?? 0), 0) / Math.max(crowd, 1));
@@ -86,12 +93,15 @@ export function think({ index, step, seed, cell, neighbors, place, weights }: Pr
     cell.age / LIFESPAN,
     chance,
   ];
-  const hidden = Array.from({ length: HIDDEN }, (_, neuron) =>
+  const hidden = neurons.map((neuron) =>
     Math.tanh(inputs.reduce((sum, value, input) => sum + value * firstLayer(weights, input, neuron), 0)),
   );
   const outputs = Array.from({ length: OUTPUTS }, (_, output) =>
     Math.tanh(
-      hidden.reduce((sum, value, neuron) => sum + value * secondLayer(weights, neuron, output), bias(weights, output)),
+      hidden.reduce(
+        (sum, value, i) => sum + value * secondLayer(weights, neurons[i] ?? 0, output),
+        bias(weights, output),
+      ),
     ),
   );
   return {

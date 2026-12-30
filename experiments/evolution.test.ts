@@ -18,6 +18,7 @@ test(`evolution, seed ${SEED}`, async () => {
   const treated = new Simulation(device, SIZE, SEED);
   const frozen = new Simulation(device, SIZE, SEED);
   frozen.settings.mutationRate = 0;
+  frozen.settings.resizeRate = 0;
   await frozen.advanceAndWait(CLEAN_STEPS + TREATMENT_STEPS);
   const ancestors = await sampleGenomes(control, 200, SEED);
 

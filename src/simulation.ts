@@ -1,9 +1,9 @@
-import { decodeCell, decodeGenome, type Probe } from './brain';
-import { CELL_BYTES, CELL_WORD, FIELD_BYTES, GENOME_BYTES, MARK } from './layout';
+import { decodeCell, decodeGenome, neuronsIn, type Probe } from './brain';
+import { ACTIVE_WORD, CELL_BYTES, CELL_WORD, FIELD_BYTES, GENOME_BYTES, MARK } from './layout';
 import source from './sim.wgsl?raw';
 import { parseStats, STATS_WORDS, type Stats } from './stats';
 
-const PARAMS_BYTES = 48;
+const PARAMS_BYTES = 64;
 const MARK_BYTES = 4;
 const PARAMS_STRIDE = 256;
 export const MAX_STEPS_PER_BATCH = 32;
@@ -22,6 +22,12 @@ export type Settings = {
   mutationSize: number;
   light: number;
   toxinDecay: number;
+  /** Energy per step for each neuron above 4, and saved for each one below. */
+  neuronCost: number;
+  /** Chance that a child is born with one neuron more or fewer. */
+  resizeRate: number;
+  /** Neurons of every founder, or 0 to draw a size for each. */
+  firstNeurons: number;
 };
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -29,7 +35,16 @@ export const DEFAULT_SETTINGS: Settings = {
   mutationSize: 0.3,
   light: 1,
   toxinDecay: 0.995,
+  neuronCost: 0.0003,
+  resizeRate: 0.01,
+  firstNeurons: 0,
 };
+
+/** Changing a weight and gaining or losing a neuron are both copying errors, so one control rules both. */
+export const copyingErrors = (mutationRate: number) => ({
+  mutationRate,
+  resizeRate: (DEFAULT_SETTINGS.resizeRate * mutationRate) / DEFAULT_SETTINGS.mutationRate,
+});
 
 /** The square itself first, then the ones around it, closest first. */
 const NEARBY: [number, number][] = [
@@ -249,7 +264,8 @@ export class Simulation {
     if (!found) return null;
     const [dx, dy] = found;
     const [sugar = 0, waste = 0, poison = 0] = new Float32Array(line(field, dy), (dx + 2) * FIELD_BYTES, 3);
-    const genome = (dx + 2) * GENOME_BYTES;
+    const start = (dx + 2) * GENOME_BYTES;
+    const genome = line(genomes, dy).slice(start, start + GENOME_BYTES);
     return {
       index: (row + dy) * size + column + dx,
       step,
@@ -259,7 +275,8 @@ export class Simulation {
         .map(([ox, oy]) => cellAt(dx + ox, dy + oy))
         .filter(({ alive }) => alive),
       place: { sugar, waste, poison },
-      weights: decodeGenome(line(genomes, dy).slice(genome, genome + GENOME_BYTES)),
+      weights: decodeGenome(genome),
+      neurons: neuronsIn(new Uint32Array(genome)[ACTIVE_WORD] ?? 0),
     };
   }
 
@@ -304,8 +321,9 @@ export class Simulation {
   private writeParams(slot: number, step: number, mode = 0, brush = [0, 0, 1, 0]) {
     const data = new ArrayBuffer(PARAMS_BYTES);
     new Uint32Array(data, 0, 4).set([this.size, step, this.seed, mode]);
-    const { mutationRate, mutationSize, light, toxinDecay } = this.settings;
-    new Float32Array(data, 16).set([...brush, mutationRate, mutationSize, light, toxinDecay]);
+    const { mutationRate, mutationSize, light, toxinDecay, neuronCost, resizeRate, firstNeurons } = this.settings;
+    new Float32Array(data, 16).set([...brush, mutationRate, mutationSize, light, toxinDecay, neuronCost, resizeRate]);
+    new Uint32Array(data, 56).set([firstNeurons]);
     this.device.queue.writeBuffer(this.params, slot * PARAMS_STRIDE, data);
   }
 }

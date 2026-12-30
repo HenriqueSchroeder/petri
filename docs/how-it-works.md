@@ -6,16 +6,29 @@ in WebGPU compute shaders ([`src/sim.wgsl`](../src/sim.wgsl)).
 ## A cell
 
 Each cell has energy, age, an attack vector, a defense vector, four numbers of
-memory and a genome of 168 weights stored in one byte each, six of them unused. The genome is the
-cell's neural network:
+memory and a genome of up to 306 weights, one byte each. The genome is the cell's neural
+network:
 
 - **24 inputs:** its own state, the average state of its neighbors, sugar, waste
   and poison where it stands, energy, crowding, age, a constant and noise.
-- **4 hidden units**, then **12 outputs:** new attack, defense and memory, plus
+- **1 to 8 hidden neurons**, each with 24 input and 12 output weights, then **12 outputs:** new attack, defense and memory, plus
   diet, resistance, poison secretion and the energy it wants before reproducing.
-- **6 more weights** score the eight directions in which to reproduce.
+- **12 output constants** and **6 weights** that score the eight directions in which to
+  reproduce. A brain of `n` neurons uses `36n + 18` weights.
 
 Networks never learn during a cell's life. They change only when copied.
+
+## A brain that changes size
+
+Each founder starts with 1 to 8 neurons. In 1% of births the child gains or loses one,
+with equal chance, as long as it stays between 1 and 8. A new neuron is a copy of another,
+and both keep half of the output weights, so the copy alone barely changes the behavior.
+Later mutations can make the twins differ. The idea imitates gene duplication, where a
+spare copy is free to take another role.
+
+Every neuron above four costs 0.0003 of energy per step, and each one below saves as much.
+Brains of different sizes compete in the same dish under the same rules. The genome keeps
+one bit per neuron in use; the other places hold zeros and do not mutate.
 
 ## One step
 
@@ -36,7 +49,7 @@ same state tie, so clones tend not to fight, and no attack beats every defense.
 
 - **Two foods.** Sugar eaters leave waste, and other cells can live on it.
   Specialists digest better than generalists.
-- **Everything costs energy:** attack, defense, resistance, secretion and hoarding.
+- **Everything costs energy:** attack, defense, resistance, secretion, hoarding and neurons.
 - **Cells age,** so space keeps opening up.
 - **Fertile patches drift,** so no territory stays good forever.
 - **Poison clears,** by half every 140 steps or so. Resistance then costs more than it
@@ -44,7 +57,8 @@ same state tie, so clones tend not to fight, and no attack beats every defense.
 
 ## Reading the screen
 
-Species color comes from two fixed random projections of the genome. Related
+Species color comes from two fixed random projections of the genome. Neurons count the
+same wherever they sit, so copying one barely moves the color. Related
 cells get similar colors, but unrelated ones can coincide. "Espécies" counts
 occupied bins of that projection holding at least 0.2% of the population. It is a
 measure of diversity, not a biological definition of species.
@@ -86,6 +100,6 @@ censuses, drops ancestors with no living descendant, and finds the branches.
 
 ## Changing the rules
 
-Costs and rates are plain numbers in `src/sim.wgsl`; mutation, light and poison
-decay are in `DEFAULT_SETTINGS` in `src/simulation.ts`. After changing them, run
+Costs and rates are plain numbers in `src/sim.wgsl`; mutation, light, poison
+decay, neuron cost and the rate of gaining or losing neurons are in `DEFAULT_SETTINGS` in `src/simulation.ts`. After changing them, run
 the experiments again: the published numbers apply only to the current rules.
