@@ -540,7 +540,7 @@ figcaption {
 }
 
 /* Text over the dish needs its own background: the cells behind it can be any color. */
-@media (min-width: 1080.02px) and (min-height: 620.02px) {
+@media (width > 1080px) and (height > 620px) {
   #bench > :not(canvas) {
     padding: 12px 14px;
     background: rgb(13 15 18 / 0.88);
