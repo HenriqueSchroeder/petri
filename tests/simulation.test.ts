@@ -40,7 +40,7 @@ test('advancing in one batch or in several gives the same result', async () => {
   const split = new Simulation(device, SIZE, 3);
   whole.advance(70);
   split.advance(1);
-  split.advance(69);
+  await split.advanceAndWait(69);
   expect(await words(split, split.cells)).toEqual(await words(whole, whole.cells));
 });
 
@@ -119,6 +119,21 @@ test('poison kills and scraping empties only the brushed area', async () => {
   const living = await livingCells(sim);
   expect(living.filter(near)).toHaveLength(0);
   expect(living.length).toBeGreaterThan(before * 0.6);
+});
+
+test('resistance fades once the poison is gone, so the next dose still hurts', async () => {
+  const sim = new Simulation(device, SIZE, 1);
+  sim.advance(1_000);
+  sim.flood(0.6);
+  sim.advance(200);
+  const peak = (await sim.measure()).tolerance;
+  sim.advance(2_300);
+  const later = await sim.measure();
+  expect(peak).toBeGreaterThan(0.5);
+  expect(later.tolerance).toBeLessThan(peak / 2);
+  sim.flood(0.6);
+  sim.advance(100);
+  expect((await sim.measure()).population).toBeLessThan(later.population * 0.8);
 });
 
 test('an implanted genome is stored untouched and the cell starts with a clean state', async () => {

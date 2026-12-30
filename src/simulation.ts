@@ -28,7 +28,7 @@ export const DEFAULT_SETTINGS: Settings = {
   mutationRate: 0.015,
   mutationSize: 0.3,
   light: 1,
-  toxinDecay: 0.9995,
+  toxinDecay: 0.995,
 };
 
 /** The square itself first, then the ones around it, closest first. */
@@ -182,6 +182,17 @@ export class Simulation {
       pass.end();
       this.device.queue.submit([encoder.finish()]);
       this.step += batch;
+    }
+  }
+
+  /**
+   * For long runs. Without waiting, thousands of steps pile up in the queue, and on a busy GPU
+   * the Linux i915 driver gives up on the oldest and lets later ones run out of order, without an error.
+   */
+  async advanceAndWait(steps: number) {
+    for (let left = steps; left > 0; left -= MAX_STEPS_PER_BATCH) {
+      this.advance(Math.min(left, MAX_STEPS_PER_BATCH));
+      await this.device.queue.onSubmittedWorkDone();
     }
   }
 

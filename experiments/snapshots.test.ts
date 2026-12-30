@@ -28,19 +28,19 @@ test('renders the README images', async () => {
     writeFileSync(path, encodePng(new Uint8Array(await sim.read(copy)), pixels, pixels));
   };
 
-  sim.advance(120);
+  await sim.advanceAndWait(120);
   await save('docs/images/colonies.png');
   await save('public/preview.png');
-  sim.advance(2880);
+  await sim.advanceAndWait(2880);
   await save('docs/images/species.png');
   await save('docs/images/close-up.png', 0, LARGE, { x: 170, y: 190, scale: 26 });
   await save('docs/images/resistance-before.png', 1);
   await save('public/story-before.png', 1, SMALL);
   sim.flood(0.6);
-  sim.advance(60);
+  await sim.advanceAndWait(60);
   await save('docs/images/poisoned.png', 1);
   await save('public/story-poisoned.png', 1, SMALL);
-  sim.advance(600);
+  await sim.advanceAndWait(600);
   await save('docs/images/resistance-after.png', 1);
   await save('public/story-after.png', 1, SMALL);
   expect((await sim.measure()).population).toBeGreaterThan(0);

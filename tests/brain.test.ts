@@ -4,7 +4,7 @@ import { Families } from '../src/families';
 import { CELL_BYTES, CELL_WORD } from '../src/layout';
 import { type Overlay, Renderer } from '../src/renderer';
 import { Simulation } from '../src/simulation';
-import { verdict } from '../src/xray';
+import { ageText, verdict } from '../src/xray';
 import { testDevice } from './gpu';
 
 const SIZE = 128;
@@ -129,4 +129,8 @@ test('lighting a family or a branch keeps its color and turns the others gray', 
   const [markedLeft = 0, markedRight = 0] = await colorfulness('marked');
   expect(markedLeft).toBeLessThan(25);
   expect(markedRight).toBe(bothRight);
+});
+
+test('an age of one step is singular', () => {
+  expect([0, 1, 2, 250].map(ageText)).toEqual(['0 passo', '1 passo', '2 passos', '250 passos']);
 });
