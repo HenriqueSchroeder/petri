@@ -79,16 +79,17 @@ These are invented rules, not medical evidence. Method, tables and limits are in
 
 ## Commands
 
-| Command                          | Purpose                                                            |
-| -------------------------------- | ------------------------------------------------------------------ |
-| `npm run dev`                    | Development server                                                 |
-| `npm test`                       | Tests, running the real shaders on your GPU through Dawn           |
-| `npm run test:e2e`               | Browser tests on a software GPU; needs Chrome                      |
-| `npm run lint`                   | Lint and formatting                                                |
-| `npm run build`                  | Type check and production build                                    |
-| `SEED=1 npm run experiment`      | Evolution experiment, about a minute per seed on an integrated GPU |
-| `SEED=1 npm run experiment:dose` | Dose experiment, about a minute per seed                           |
-| `npm run snapshots`              | Regenerates the images above                                       |
+| Command                            | Purpose                                                            |
+| ---------------------------------- | ------------------------------------------------------------------ |
+| `npm run dev`                      | Development server                                                 |
+| `npm test`                         | Tests, running the real shaders on your GPU through Dawn           |
+| `npm run test:e2e`                 | Browser tests on a software GPU; needs Chrome                      |
+| `npm run lint`                     | Lint and formatting                                                |
+| `npm run build`                    | Type check and production build                                    |
+| `SEED=1 npm run experiment`        | Evolution experiment, about a minute per seed on an integrated GPU |
+| `SEED=1 npm run experiment:dose`   | Dose experiment, about a minute per seed                           |
+| `SEED=1 npm run experiment:fading` | Whether resistance fades between doses                             |
+| `npm run snapshots`                | Regenerates the images above                                       |
 
 ## Credits
 

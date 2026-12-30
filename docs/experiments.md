@@ -1,9 +1,9 @@
 # Experiments
 
-Two questions: does the dish evolve or merely change, and does it matter whether
-poison comes all at once or little by little?
+Three questions: does the dish evolve or merely change, does it matter whether
+poison comes all at once or little by little, and does resistance fade between doses?
 
-Both rely on **transplants**. Living cells react to what surrounds them, so
+The first two rely on **transplants**. Living cells react to what surrounds them, so
 looking at a poisoned dish cannot tell inheritance from reaction. Here, genomes
 are taken from randomly chosen cells and planted in a fresh dish with no memory,
 chemistry or age, and with mutation turned off. A fresh dish holds 112 colonies.
@@ -89,6 +89,21 @@ lineages against the single-dose ones, averaging two duels with positions swappe
 | 1.5         | 56% to 76%                 | 34% to 58%                    | 14% to 46%          |
 | 2.5         | 53% to 77%                 | 41% to 55%                    | 17% to 28%          |
 
+## 3. Does resistance fade between doses?
+
+For each of four seeds, a 256 × 256 dish grows for 3,000 steps, gets four doses of 0.6,
+2,000 steps apart, and rests until 6,000 steps after the last one. "Killed" compares the
+lowest population before the next dose, checked every 100 steps, with the one just
+before the dose. Resistance here is what living cells show, not a transplant.
+
+| Poison decay per step    | Killed by the first dose | Killed by doses 2 to 4 | Resistance just before doses 2 to 4 | Resistance after the rest |
+| ------------------------ | ------------------------ | ---------------------- | ----------------------------------- | ------------------------- |
+| 0.05% (the old rule)     | 29% to 87%               | 9% to 15%              | 97% to 99%                          | 99%                       |
+| 0.5% (the rule today)    | 78% to 88%               | 28% to 65%             | 13% to 32%                          | 4% to 6%                  |
+
+When poison clears, resistance fades and the next dose hurts again. The percentages
+belong to this interval; other intervals were not published here.
+
 ## Limits
 
 - **This is not medical evidence.** The rules are invented and tuned by hand until
@@ -108,18 +123,21 @@ discarded after four seeds: its only duel resembled the small-dose treatment, an
 its largest dose could exceed the shader's poison cap. The tables come from the
 corrected method. One pilot, seed 101, is not included.
 
-Until December 2026 the app's poison decayed ten times slower, 0.05% per step. One
-dose lingered for thousands of steps, so resistance stayed near 100% and later doses
-killed few cells. In four dishes given four doses, the later ones killed 9% to 15% of
-the cells with the old decay and 28% to 65% with the new one; 6,000 steps after the last,
-resistance was 99% and 4% to 6%. The first experiment was run again with the
-new decay. The second already used it.
+Until December 2026 the app's poison decayed ten times slower, 0.05% per step, and
+resistance almost never faded. The first experiment was run again with the new decay,
+the third one compares both, and the second already used the new one.
+
+Long runs used to queue thousands of steps at once. With several running together, the
+Linux i915 driver dropped the oldest waits and some dishes came out wrong without any
+error. Experiments now wait for the GPU after each batch, and four running together
+repeat the results of one running alone.
 
 ## Reproduce
 
 ```sh
 for seed in 1 2 3 4 5; do SEED=$seed npm run experiment; done
 for seed in 1 2 3 4 5 6 7 8; do SEED=$seed npm run experiment:dose; done
+for seed in 1 2 3 4; do SEED=$seed npm run experiment:fading; done
 ```
 
 Results go to `experiments/results`. The same seed repeats exactly on the same
