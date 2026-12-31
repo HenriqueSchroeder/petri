@@ -90,7 +90,8 @@ frame, so they never pile up. Doses and samples still go through the `Recorder` 
 `src/line.ts` keeps the living descendants whose birth was seen this way. When the followed cell dies, the
 line goes on with its youngest living daughter. Daughters born before following began are unknown, and the page
 says so instead of guessing. Without a known living daughter the line ends. That is common: in one mature
-256 x 256 dish, half of 191 lines were over within 130 steps.
+256 x 256 dish, half of 191 lines were over within 130 steps. At one step per frame that is about two
+seconds, so while following, the slow speed runs one step every 120 ms at most.
 
 `tests/line.test.ts` checks every move against the marks of the family tree, which travel with the genome
 and not through `winner`.

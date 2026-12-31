@@ -223,7 +223,7 @@ export class Xray {
     const order = this.member?.order ?? 1;
     this.unfollow();
     this.die(
-      `Esta célula morreu, e nenhuma filha que a página viu nascer está viva. A linha acabou aqui${order > 1 ? `, na ${order}ª célula` : ''}.`,
+      `Esta célula morreu, e nenhuma filha que a página viu nascer está viva. A linha acabou aqui${order > 1 ? `, na ${order}ª célula` : ''}. Clique em outra para tentar de novo.`,
     );
   }
 

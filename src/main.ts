@@ -50,7 +50,7 @@ const SPEEDS: [number, string][] = [
 ];
 const FLOOD_DOSE = 0.6;
 const MEASURE_EVERY_MS = 400;
-const FOLLOW_EVERY_MS = 120; // often enough to see the signals move
+const FOLLOW_EVERY_MS = 120; // slow enough to see the signals change from step to step
 const HINT_MS = 5_000;
 const PORTRAIT_CELLS = 14;
 const CELL_MARGIN = 40; // px
@@ -340,6 +340,7 @@ async function start() {
 
   let lastMeasure = -Infinity;
   let lastRefresh = -Infinity;
+  let lastFollowed = -Infinity;
   const frame = async (now: number) => {
     const reach = tool === 'examine' ? 0 : radius.valueAsNumber;
     const strokes = input.takeStrokes().filter((point) => camera.reaches(point, reach));
@@ -363,7 +364,10 @@ async function start() {
     }
     if (xray.following) {
       // A birth shows who the mother is only until the next step, so no step may go by unseen.
-      for (let step = 0; step < speed; step++) {
+      // Lines often end within a hundred steps, too few to see anything at one step per frame.
+      const waiting = speed === SLOW && now - lastFollowed < FOLLOW_EVERY_MS;
+      if (!waiting) lastFollowed = now;
+      for (let step = 0; step < (waiting ? 0 : speed); step++) {
         recorder.advance(1, run.setup.doses, onDose);
         xray.watch();
       }
