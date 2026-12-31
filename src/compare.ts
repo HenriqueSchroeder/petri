@@ -22,6 +22,8 @@ export function dietName(diet: number): string {
   return 'Os dois';
 }
 
+const foodOf = (diet: number) => (Math.abs(diet) > 0.2 ? dietName(diet).toLowerCase() : 'açúcar e restos');
+
 /** Compares a cell with one that came before it in the same line. */
 export function compareBrains(now: Ancestor, before: Ancestor): Difference {
   const neurons: Difference['neurons'] = [];
@@ -62,10 +64,9 @@ export function genomeChange(difference: Difference): string {
     changed === 0
       ? `Nenhum dos ${shared} pesos em comum mudou`
       : `${changed} dos ${shared} pesos em comum ${changed === 1 ? 'mudou' : 'mudaram'}`;
-  const unseen =
-    growing === 0
-      ? ''
-      : ` ${growing} desses pesos só ${growing === 1 ? 'decide para onde crescer e não aparece' : 'decidem para onde crescer e não aparecem'} no desenho.`;
+  let unseen = '';
+  if (growing === 1) unseen = ' 1 deles só decide para onde crescer e fica fora do desenho.';
+  if (growing > 1) unseen = ` ${growing} deles só decidem para onde crescer e ficam fora do desenho.`;
   return `${[weights, ...(sizes.length > 0 ? [sizes.join(' e ')] : [])].join(', e ')}.${unseen}`;
 }
 
@@ -80,7 +81,7 @@ export function behaviorChange(now: Thought[], before: Thought[], other: string)
     const [mine, hers] = [poisoned, poisonedBefore].map(({ tolerance }) => percent.format(tolerance));
     changes.push(`resistiria ${resistance > 0 ? 'mais' : 'menos'} ao veneno do que ${other} (${mine} contra ${hers})`);
   }
-  const [food, foodBefore] = [asIs, asIsBefore].map(({ diet }) => dietName(diet).toLowerCase());
+  const [food, foodBefore] = [asIs, asIsBefore].map(({ diet }) => foodOf(diet));
   if (food !== foodBefore && Math.abs(asIs.diet - asIsBefore.diet) > REACTION) {
     changes.push(`comeria ${food} (${other}: ${foodBefore})`);
   }

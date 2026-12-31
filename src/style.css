@@ -856,8 +856,8 @@ dialog header {
   position: sticky;
   top: -18px; /* over the padding of the panel */
   z-index: 1;
-  margin: -18px 0 0;
-  padding: 18px 0 8px;
+  margin: -18px -4px 0; /* wide enough to cover the ring of the portrait */
+  padding: 18px 4px 8px;
   background: var(--panel);
 }
 #xray-status {
