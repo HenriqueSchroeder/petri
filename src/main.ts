@@ -41,14 +41,16 @@ const VIEWS: [number, string][] = [
   [3, 'Ataque'],
   [4, 'Cérebro'],
 ];
+const SLOW = 1;
 const SPEEDS: [number, string][] = [
   [0, 'Pausa'],
-  [1, 'Lenta'],
+  [SLOW, 'Lenta'],
   [2, 'Normal'],
   [6, 'Rápida'],
 ];
 const FLOOD_DOSE = 0.6;
 const MEASURE_EVERY_MS = 400;
+const FOLLOW_EVERY_MS = 120; // often enough to see the signals move
 const HINT_MS = 5_000;
 const PORTRAIT_CELLS = 14;
 const CELL_MARGIN = 40; // px
@@ -135,10 +137,13 @@ async function start() {
     custom.textContent = `Esta placa tem ${changes.join(' e ')}. "Outra placa" volta ao padrão.`;
   };
 
+  let onLevelChange = () => {}; // the panel comes later
   const setLevel = choices('levels', LEVELS, page.level, (level) => {
+    const changed = level !== page.level;
     page.level = level;
     document.documentElement.dataset.level = level;
     showRun();
+    if (changed) onLevelChange();
   });
   const openTab = setUpTabs(element('tabs'));
   setUpGuide(() => {
@@ -184,19 +189,33 @@ async function start() {
     }
   });
   viewChosen = false; // the line above only filled in the default
-  let pausedToExamine = false;
+  /** The speeds to go back to when the panel closes, unless the person chooses another one meanwhile. */
+  let returnTo: { speed: number; resumeSpeed: number } | null = null;
   const setSpeed = choices('speeds', SPEEDS, speed, (value) => {
-    pausedToExamine = false;
+    returnTo = null;
     if (value > 0) resumeSpeed = value;
     speed = value;
   });
+  /** Changes the speed for the sake of the panel, not because someone chose it. */
+  const borrowSpeed = (value: number) => {
+    const back = returnTo ?? { speed, resumeSpeed };
+    setSpeed(value);
+    returnTo = back;
+    if (value === 0) resumeSpeed = back.resumeSpeed;
+  };
   const families = new Families(size, sim.seed);
   const xray = new Xray(sim, families, {
     close: () => {
-      if (pausedToExamine) setSpeed(resumeSpeed);
+      if (!returnTo) return;
+      const back = returnTo;
+      setSpeed(back.speed);
+      resumeSpeed = back.resumeSpeed;
     },
     lightFamily: () => tree.unselect(),
+    follow: () => borrowSpeed(SLOW),
+    unfollow: () => borrowSpeed(0),
   });
+  onLevelChange = () => xray.changeLevel();
   const tree = new FamilyTree(
     sim,
     families,
@@ -256,7 +275,8 @@ async function start() {
   addEventListener('keydown', (event) => {
     if (event.code !== 'Space' || usesSpace(event.target) || document.querySelector('dialog[open]')) return;
     event.preventDefault();
-    setSpeed(speed === 0 ? resumeSpeed : 0);
+    if (xray.following) borrowSpeed(speed === 0 ? SLOW : 0);
+    else setSpeed(speed === 0 ? resumeSpeed : 0);
   });
 
   /** Opening the panel moves the frame, and the cell must not end up behind it. */
@@ -319,6 +339,7 @@ async function start() {
   };
 
   let lastMeasure = -Infinity;
+  let lastRefresh = -Infinity;
   const frame = async (now: number) => {
     const reach = tool === 'examine' ? 0 : radius.valueAsNumber;
     const strokes = input.takeStrokes().filter((point) => camera.reaches(point, reach));
@@ -327,10 +348,7 @@ async function start() {
       const point = strokes.at(-1);
       if (point) {
         // Cells live for a few seconds, too little to read about them.
-        if (speed > 0) {
-          setSpeed(0);
-          pausedToExamine = true;
-        }
+        if (speed > 0 && !xray.following) borrowSpeed(0);
         await xray.examine(point.x, point.y);
         keepCellInView();
       }
@@ -343,14 +361,26 @@ async function start() {
         showRun();
       }
     }
-    if (speed > 0) recorder.advance(speed, run.setup.doses, onDose);
+    if (xray.following) {
+      // A birth shows who the mother is only until the next step, so no step may go by unseen.
+      for (let step = 0; step < speed; step++) {
+        recorder.advance(1, run.setup.doses, onDose);
+        xray.watch();
+      }
+    } else if (speed > 0) recorder.advance(speed, run.setup.doses, onDose);
     tree.update().catch(crash);
+    await xray.settle();
+    if (xray.following && speed > 0) keepCellInView();
     draw();
     await recorder.settle();
     if (now - lastMeasure > MEASURE_EVERY_MS) {
       lastMeasure = now;
       drawGlow();
+      lastRefresh = now;
       await Promise.all([measure(), xray.refresh()]);
+    } else if (xray.following && now - lastRefresh > FOLLOW_EVERY_MS) {
+      lastRefresh = now;
+      await xray.refresh();
     } else {
       await device.queue.onSubmittedWorkDone();
     }

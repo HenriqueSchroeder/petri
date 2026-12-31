@@ -226,6 +226,16 @@ i.large-brain {
 i.dose {
   background: var(--poison);
 }
+i.changed {
+  background: var(--brain);
+}
+i.lost {
+  background: none;
+  border: 1px dashed var(--quiet);
+}
+i.same {
+  background: var(--line);
+}
 i.push {
   background: var(--push);
 }
@@ -779,7 +789,7 @@ button:disabled {
 }
 #tree-rows button[aria-disabled="true"] {
   color: var(--quiet);
-  cursor: default;
+  opacity: 1;
 }
 #tree-rows button:focus-visible {
   outline-offset: -2px;
@@ -842,6 +852,7 @@ dialog header {
   gap: 12px;
 }
 #xray header {
+  flex-wrap: wrap;
   position: sticky;
   top: -18px; /* over the padding of the panel */
   z-index: 1;
@@ -850,7 +861,7 @@ dialog header {
   background: var(--panel);
 }
 #xray-status {
-  margin-top: 8px;
+  flex: 1 1 100%;
   padding: 8px 12px;
   background: var(--control);
   border-radius: 8px;
@@ -933,9 +944,43 @@ dialog header {
     ),
     var(--line);
 }
-#xray-family {
-  width: 100%;
+#xray-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#xray-actions button {
+  flex: 1 1 auto;
+}
+button[aria-disabled="true"] {
+  opacity: 0.5;
+  cursor: default;
+}
+#xray-line {
+  margin-top: 10px;
+  font-size: 15px;
+}
+#xray details {
   margin-bottom: 14px;
+  scroll-margin-top: 62px; /* under the header that stays in place */
+}
+#ancestry {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+#ancestry label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  white-space: nowrap;
+}
+#difference {
+  font-size: 15px;
+  color: var(--text);
+}
+#difference:empty {
+  display: none;
 }
 summary {
   margin-top: 6px;
