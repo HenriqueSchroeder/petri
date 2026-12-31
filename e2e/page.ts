@@ -54,8 +54,9 @@ export async function examineOne(page: Page, spots: Spot[]): Promise<Spot> {
     await page.mouse.click(spot.x, spot.y);
     await expect(page.locator('#xray-status')).not.toHaveText('waiting');
     if ((await page.locator('#xray-status').innerText()) === '') return spot;
-    // Left open, the panel could cover the next spot.
+    // Left open, the panel could cover the next spot. Closing it moves the dish back.
     await page.getByRole('button', { name: 'Fechar' }).click();
+    await page.waitForTimeout(500);
   }
   throw new Error('No living cell in any of the spots');
 }
@@ -74,3 +75,47 @@ export const around = ({ x, y, radius }: Spot & { radius: number }): Spot[] =>
       y: y - Math.sin(angle) * radius * share,
     })),
   );
+
+/** Follows one cell after another, fast, until a line goes past its first cell. Many end there. Leaves it running. */
+export async function followToDaughter(page: Page) {
+  const status = page.locator('#xray-status');
+  const line = page.locator('#xray-line');
+  const close = page.getByRole('button', { name: 'Fechar' });
+  for (let tried = 0; tried < 16; ) {
+    if (await close.isVisible()) await close.click(); // the open panel moves the dish
+    await page.waitForTimeout(500);
+    const spots = around(await dishOf(page)).slice(tried);
+    tried += spots.indexOf(await examineOne(page, spots)) + 1;
+    await page.getByRole('button', { name: 'Acompanhar esta célula' }).click();
+    // A narrow window hides this button behind the panel.
+    await page.locator('#speeds button', { hasText: 'Rápida' }).dispatchEvent('click');
+    await expect(status.or(line).filter({ hasText: /A linha acabou aqui|\dª célula da linha/ })).toBeVisible();
+    if ((await status.innerText()) === '') return;
+  }
+  throw new Error('No line went past its first cell');
+}
+
+/** The middle of the white ring near a point. */
+export async function whiteRing(page: Page, near: { x: number; y: number }, reach: number) {
+  await page.locator('h1').first().hover({ force: true });
+  await page.waitForTimeout(500);
+  const clip = { x: near.x - reach, y: near.y - reach, width: reach * 2, height: reach * 2 };
+  const shot = (await page.screenshot({ clip })).toString('base64');
+  const found = await page.evaluate(async (data) => {
+    const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
+    const g = new OffscreenCanvas(image.width, image.height).getContext('2d');
+    if (!g) throw new Error('No 2D context');
+    g.drawImage(image, 0, 0);
+    const { data: rgba, width } = g.getImageData(0, 0, image.width, image.height);
+    const sum = { x: 0, y: 0, count: 0 };
+    for (let i = 0; i < rgba.length; i += 4) {
+      if (Math.min(rgba[i] ?? 0, rgba[i + 1] ?? 0, rgba[i + 2] ?? 0) < 235) continue;
+      sum.x += (i / 4) % width;
+      sum.y += Math.floor(i / 4 / width);
+      sum.count++;
+    }
+    return sum;
+  }, shot);
+  const { count } = found;
+  return { x: clip.x + found.x / count, y: clip.y + found.y / count, count };
+}
