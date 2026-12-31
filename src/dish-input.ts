@@ -65,7 +65,7 @@ export class DishInput {
 
   private zoomAtCenter(factor: number) {
     if (this.cursor && this.camera.zoom > 1) Object.assign(this.camera, this.cursor);
-    this.camera.zoomAt({ x: this.canvas.width / 2, y: this.canvas.height / 2 }, factor, this.canvas);
+    this.camera.zoomAt(this.camera.center, factor);
   }
 
   private readonly down = (event: PointerEvent) => {
@@ -90,11 +90,11 @@ export class DishInput {
     const previous = this.fingers.get(event.pointerId);
     if (previous) {
       if (this.fingers.size === 2) this.pinch(event.pointerId, previous, pixel);
-      else if (event.buttons & 2) this.camera.pan(pixel.x - previous.x, pixel.y - previous.y, this.canvas);
+      else if (event.buttons & 2) this.camera.pan(pixel.x - previous.x, pixel.y - previous.y);
       this.fingers.set(event.pointerId, pixel);
     }
     if (this.fingers.size > 1) return;
-    this.cursor = this.camera.toDish(pixel, this.canvas);
+    this.cursor = this.camera.toDish(pixel);
     if (this.painting) this.stroke(event);
   };
 
@@ -106,7 +106,7 @@ export class DishInput {
 
   private readonly wheel = (event: WheelEvent) => {
     event.preventDefault();
-    this.camera.zoomAt(this.pixel(event), Math.exp(-event.deltaY * 0.0015), this.canvas);
+    this.camera.zoomAt(this.pixel(event), Math.exp(-event.deltaY * 0.0015));
   };
 
   private pinch(moved: number, from: Point, to: Point) {
@@ -114,12 +114,12 @@ export class DishInput {
     if (!anchor) return;
     const spread = (p: Point) => Math.max(Math.hypot(p.x - anchor.x, p.y - anchor.y), 1);
     const middle = { x: (to.x + anchor.x) / 2, y: (to.y + anchor.y) / 2 };
-    this.camera.pan((to.x - from.x) / 2, (to.y - from.y) / 2, this.canvas);
-    this.camera.zoomAt(middle, spread(to) / spread(from), this.canvas);
+    this.camera.pan((to.x - from.x) / 2, (to.y - from.y) / 2);
+    this.camera.zoomAt(middle, spread(to) / spread(from));
   }
 
   private stroke(event: PointerEvent) {
-    const point = this.camera.toDish(this.pixel(event), this.canvas);
+    const point = this.camera.toDish(this.pixel(event));
     this.cursor = point;
     const last = this.strokes.at(-1);
     if (last && Math.hypot(last.x - point.x, last.y - point.y) < this.brushRadius() / 3) return;

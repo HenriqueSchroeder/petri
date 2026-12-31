@@ -16,6 +16,9 @@ struct Cell {
   energy: f32, age: f32, alive: u32, target_dir: u32,
   generation: u32, founder: u32, traits: u32, tint: u32,
 }
+// Leaves out what is around the glass, so the page shows behind it.
+override SEE_THROUGH: bool = false;
+
 @group(0) @binding(0) var<uniform> V: View;
 @group(0) @binding(1) var<storage, read> cells: array<Cell>;
 @group(0) @binding(2) var<storage, read> field: array<vec4f>;
@@ -111,6 +114,7 @@ fn close_up(pos: vec2f, background: vec3f) -> vec3f {
   let toward = (pos - vec2f(radius)) / radius;
 
   var color = vec3f(0.00144, 0.00197, 0.00294);
+  var alpha = 1.0;
   if (rim < 0.0) {
     let g = pos - 0.5;
     let base = vec2i(floor(g));
@@ -161,14 +165,18 @@ fn close_up(pos: vec2f, background: vec3f) -> vec3f {
     let glint = pow(max(dot(normalize(toward), normalize(vec2f(-0.6, -0.8))), 0.0), 5.0)
       + 0.5 * pow(max(dot(normalize(toward), normalize(vec2f(0.6, 0.8))), 0.0), 9.0);
     color = vec3f(0.025, 0.030, 0.036) + vec3f(0.30, 0.34, 0.38) * glass * (0.12 + glint);
+  } else if (SEE_THROUGH) {
+    alpha = 0.0;
   }
 
   let ring = abs(distance(pos, V.cursor) - V.cursor_radius) * V.scale;
-  color = mix(color, vec3f(0.9), (1.0 - smoothstep(0.6, 1.8, ring)) * step(0.01, V.cursor_radius));
+  let ringed = (1.0 - smoothstep(0.6, 1.8, ring)) * step(0.01, V.cursor_radius);
+  color = mix(color, vec3f(0.9), ringed);
+  alpha = max(alpha, ringed);
   // Light inside dark, so it shows over any color.
   let mark = abs(distance(pos, V.marker) - V.marker_radius) * V.scale;
   let marked = step(0.01, V.marker_radius);
   color = mix(color, vec3f(0.0), (1.0 - smoothstep(2.6, 4.2, mark)) * marked);
   color = mix(color, vec3f(1.0), (1.0 - smoothstep(1.0, 2.2, mark)) * marked);
-  return vec4f(pow(color / (1.0 + 0.15 * color), vec3f(1.0 / 2.2)), 1.0);
+  return vec4f(pow(color / (1.0 + 0.15 * color), vec3f(1.0 / 2.2)) * alpha, alpha);
 }

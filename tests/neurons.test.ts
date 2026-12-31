@@ -2,7 +2,7 @@ import { beforeAll, expect, test } from 'vitest';
 import { neuronsIn, think } from '../src/brain';
 import { ACTIVE_WORD, CELL_BYTES, CELL_WORD, GENOME_BYTES, MAX_NEURONS } from '../src/layout';
 import { Renderer } from '../src/renderer';
-import { copyingErrors, DEFAULT_SETTINGS, Simulation } from '../src/simulation';
+import { Simulation } from '../src/simulation';
 import { testDevice } from './gpu';
 
 const SIZE = 128;
@@ -115,13 +115,6 @@ test.each([
     compared++;
   }
   expect(compared).toBeGreaterThan(10);
-});
-
-test('one control rules both kinds of copying error', () => {
-  expect(copyingErrors(0)).toEqual({ mutationRate: 0, resizeRate: 0 });
-  const { mutationRate, resizeRate } = DEFAULT_SETTINGS;
-  expect(copyingErrors(mutationRate)).toEqual({ mutationRate, resizeRate });
-  expect(resizeRate).toBeGreaterThan(0);
 });
 
 test('a child that only gained a neuron keeps the color of its family', async () => {

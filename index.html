@@ -1,10 +1,10 @@
 <!doctype html>
-<html lang="pt-BR">
+<html lang="pt-BR" data-level="simple">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="description" content="Uma placa de Petri digital em que cada célula tem um cérebro minúsculo. Envenene a placa e veja a seleção natural acontecer." />
-    <meta name="theme-color" content="#0d0f12" />
+    <meta name="theme-color" content="#07131a" />
     <meta property="og:title" content="Placa de Petri viva" />
     <meta property="og:description" content="Cada célula tem um cérebro minúsculo. Envenene a placa e veja quem sobrevive." />
     <meta property="og:image" content="https://henriqueschroeder.github.io/petri/preview.png" />
@@ -13,140 +13,187 @@
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <main id="bench">
+    <main id="stage">
+      <canvas id="glow" width="48" height="30" aria-hidden="true"></canvas>
+      <div id="frame" aria-hidden="true"></div>
       <!-- biome-ignore lint/a11y/noInteractiveElementToNoninteractiveRole: the canvas handles its own keys -->
-      <canvas id="dish" tabindex="0" role="application" aria-label="Placa de Petri. Setas movem o pincel, Enter pinta, mais e menos aproximam e afastam."></canvas>
-      <header>
-        <h1>Placa de Petri viva</h1>
-        <p>Ninguém ensina estas células. Quem sobrevive se copia, com erros.</p>
-        <button id="explain" type="button">Entenda o projeto</button>
-      </header>
-      <div id="reading">
-        <fieldset id="views" class="segments"><legend>A cor mostra</legend></fieldset>
-        <p data-view="0">Parentes próximos têm cores parecidas.</p>
-        <p data-view="1" hidden><i class="weak"></i>Não resiste ao veneno <i class="resistant"></i>Resiste</p>
-        <p data-view="2" hidden><i class="sugar"></i>Come açúcar <i class="waste"></i>Come restos</p>
-        <p data-view="3" hidden>Cada cor é um tipo de ataque. Mais clara, mais forte.</p>
-        <p data-view="4" hidden><span><i class="small-brain"></i>1 neurônio</span> <span><i class="large-brain"></i>8 neurônios</span></p>
+      <canvas id="dish" tabindex="0" role="application"></canvas>
+      <p id="hint" role="status"></p>
+
+      <div id="left">
+        <header>
+          <h1>Placa de Petri viva</h1>
+          <p class="simple">Cada ponto é uma célula com um cérebro minúsculo. Ninguém ensina nada: quem sobrevive se copia.</p>
+          <p id="custom" class="simple" hidden></p>
+          <p class="advanced">Placa nº <b data-measure="seed">–</b>, passo <b data-measure="step">–</b></p>
+        </header>
+        <div id="actions">
+          <button id="flood" class="poison" type="button">Envenenar a placa</button>
+          <button id="examine" class="simple" type="button">Examinar uma célula</button>
+          <button id="more" class="simple" type="button" aria-expanded="false" aria-controls="toolbox">Outros pincéis</button>
+          <div id="toolbox">
+            <fieldset id="tools" class="segments"><legend>Ao clicar na placa</legend></fieldset>
+            <label id="brush">Tamanho do pincel<input id="radius" type="range" min="4" max="70" value="22" /></label>
+          </div>
+          <div class="links simple">
+            <button id="explain" type="button">Entenda</button>
+            <button data-dish="repeat" type="button">Repetir</button>
+            <button data-dish="other" type="button">Outra placa</button>
+            <button id="suggest" type="button">Sugerir</button>
+          </div>
+        </div>
       </div>
-      <fieldset id="speeds" class="segments"><legend>Velocidade</legend></fieldset>
+
+      <div id="right">
+        <div id="top">
+          <fieldset id="levels" class="segments"><legend class="hidden">Nível</legend></fieldset>
+          <div id="readout" class="simple">
+            <p><b data-measure="tolerance">–</b> de resistência ao veneno</p>
+            <canvas id="mini-chart" class="chart" role="img" aria-label="Resistência ao longo dos passos"></canvas>
+          </div>
+        </div>
+        <div id="bottom">
+          <div id="reading">
+            <fieldset id="views" class="segments"><legend>A cor mostra</legend></fieldset>
+            <p data-view="0">Parentes têm cores parecidas.</p>
+            <p data-view="1" hidden><i class="weak"></i>Não resiste <i class="resistant"></i>Resiste ao veneno</p>
+            <p data-view="2" hidden><i class="sugar"></i>Come açúcar <i class="waste"></i>Come restos</p>
+            <p data-view="3" hidden>Cada cor é um tipo de ataque. Mais clara, mais forte.</p>
+            <p data-view="4" hidden><i class="small-brain"></i>1 neurônio <i class="large-brain"></i>8 neurônios</p>
+          </div>
+          <fieldset id="speeds" class="segments"><legend>Velocidade</legend></fieldset>
+        </div>
+      </div>
     </main>
 
-    <aside aria-label="Medidas e controles">
-      <section id="readings">
-        <div class="lead">
-          <h2>Resistência ao veneno</h2>
-          <span id="tolerance">–</span>
+    <aside id="bench" class="advanced" aria-label="Bancada">
+      <div id="tabs" role="tablist" aria-label="Bancada">
+        <button type="button" role="tab" id="tab-setup" aria-controls="panel-setup">Montar</button>
+        <button type="button" role="tab" id="tab-measures" aria-controls="panel-measures">Medir</button>
+        <button type="button" role="tab" id="tab-tree" aria-controls="panel-tree">Árvore</button>
+        <button type="button" role="tab" id="tab-method" aria-controls="panel-method">Método</button>
+        <button type="button" role="tab" id="tab-suggest" aria-controls="panel-suggest">Sugerir</button>
+      </div>
+      <div id="panels">
+        <div id="panel-setup" role="tabpanel" aria-labelledby="tab-setup">
+          <form id="setup" novalidate>
+            <fieldset>
+              <legend>Placa</legend>
+              <div class="field"><label for="rule-seed">Número da placa (semente)</label><input id="rule-seed" type="number" inputmode="decimal" aria-describedby="help-seed" /><small id="help-seed">O mesmo número repete o mesmo sorteio inicial.</small></div>
+              <div class="field"><label for="rule-size">Tamanho da grade</label><select id="rule-size" aria-describedby="help-size"><option value="128">128 × 128</option><option value="256">256 × 256</option><option value="384">384 × 384</option><option value="512">512 × 512</option></select><small id="help-size"></small></div>
+            </fieldset>
+            <fieldset>
+              <legend>Cópia com erros</legend>
+              <div class="field"><label for="rule-mutation">Taxa de mutação (%)</label><input id="rule-mutation" type="number" inputmode="decimal" aria-describedby="help-mutation" /><small id="help-mutation">Chance de cada peso mudar na cópia.</small></div>
+              <div class="field"><label for="rule-mutationSize">Tamanho da mutação</label><input id="rule-mutationSize" type="number" inputmode="decimal" aria-describedby="help-mutationSize" /><small id="help-mutationSize">Quanto um peso pode mudar de cada vez.</small></div>
+              <div class="field"><label for="rule-resize">Ganhar ou perder neurônio (%)</label><input id="rule-resize" type="number" inputmode="decimal" aria-describedby="help-resize" /><small id="help-resize">Chance em cada nascimento.</small></div>
+            </fieldset>
+            <fieldset>
+              <legend>Ambiente</legend>
+              <div class="field"><label for="rule-light">Luz</label><input id="rule-light" type="number" inputmode="decimal" aria-describedby="help-light" /><small id="help-light">Teto de açúcar em cada ponto da placa.</small></div>
+              <div class="field"><label for="rule-halfLife">Meia-vida do veneno (passos)</label><input id="rule-halfLife" type="number" inputmode="decimal" aria-describedby="help-halfLife" /><small id="help-halfLife">Tempo até sobrar metade do veneno.</small></div>
+            </fieldset>
+            <fieldset>
+              <legend>Cérebro</legend>
+              <div class="field"><label for="rule-neurons">Neurônios no início</label><select id="rule-neurons" aria-describedby="help-neurons"><option value="0">Variado</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option></select><small id="help-neurons">Variado sorteia de 1 a 8 para cada família.</small></div>
+              <div class="field"><label for="rule-neuronCost">Custo de cada neurônio</label><input id="rule-neuronCost" type="number" inputmode="decimal" aria-describedby="help-neuronCost" /><small id="help-neuronCost">Energia por passo, para cada neurônio acima de 4. Abaixo de 4, é economia.</small></div>
+            </fieldset>
+            <fieldset>
+              <legend>Doses de veneno na placa inteira</legend>
+              <div id="dose-form">
+                <label>Passo<input id="dose-step" type="number" min="0" step="1" value="2000" /></label>
+                <label>Dose<input id="dose-strength" type="number" min="0.01" max="3" step="0.01" value="0.6" /></label>
+                <label>Vezes<input id="dose-times" type="number" min="1" max="60" step="1" value="1" /></label>
+                <label>A cada (passos)<input id="dose-gap" type="number" min="1" step="1" value="200" /></label>
+                <button id="dose-add" type="button">Agendar</button>
+              </div>
+              <p id="dose-status" role="status"></p>
+              <ol id="doses"></ol>
+              <div class="row">
+                <button id="dose-example" type="button">Usar as doses do experimento 1</button>
+                <button id="dose-clear" type="button">Limpar</button>
+              </div>
+            </fieldset>
+            <div id="apply">
+              <p id="setup-status" role="status"></p>
+              <button class="primary" type="submit">Começar placa nova</button>
+              <button id="setup-undo" type="button">Desfazer</button>
+              <button id="setup-default" type="button">Voltar às regras padrão</button>
+            </div>
+          </form>
+          <section>
+            <h3>Placa atual</h3>
+            <div class="row">
+              <button data-dish="repeat" type="button">Repetir esta</button>
+              <button data-dish="other" type="button">Sortear outra</button>
+            </div>
+            <label for="link">Link que repete esta placa</label>
+            <div id="copy"><input id="link" readonly /><button id="copy-link" type="button">Copiar</button></div>
+            <p id="link-note" class="note" role="status"></p>
+          </section>
         </div>
-        <canvas id="chart" role="img" aria-label="Resistência e ocupação da placa ao longo do tempo"></canvas>
-        <p class="lines"><i class="resistant line"></i>Resistência <i class="line"></i>Placa ocupada <i class="dose line"></i>Veneno</p>
-        <dl>
-          <div><dt>Células vivas</dt><dd id="population">–</dd></div>
-          <div><dt>Espécies</dt><dd id="species">–</dd></div>
-          <div><dt>Geração</dt><dd id="generation">–</dd></div>
-        </dl>
-        <p class="plate">Tamanho médio do cérebro: <span id="neurons">–</span> neurônios</p>
-      </section>
 
-      <section id="xray" hidden>
-        <header>
-          <h2>Célula examinada</h2>
-          <button id="xray-close" type="button">Fechar</button>
-        </header>
-        <p id="xray-status" role="status"></p>
-        <p id="xray-announcement" class="hidden" role="status"></p>
-        <div id="xray-body">
-          <p id="xray-id"></p>
-          <dl class="bars">
-            <div><dt>Energia</dt><dd><i id="xray-energy" class="bar"></i><span></span></dd></div>
-            <div><dt>Resistência</dt><dd><i id="xray-tolerance" class="bar resistant"></i><span></span></dd></div>
-            <div><dt>Come</dt><dd class="scale">Açúcar<i id="xray-diet" class="bar"></i>Restos</dd></div>
+        <div id="panel-measures" role="tabpanel" aria-labelledby="tab-measures">
+          <dl id="facts">
+            <div><dt>Resistência</dt><dd data-measure="tolerance">–</dd></div>
+            <div><dt>Células vivas</dt><dd data-measure="population">–</dd></div>
+            <div><dt>Espécies</dt><dd data-measure="species">–</dd></div>
+            <div><dt>Geração</dt><dd data-measure="generation">–</dd></div>
+            <div><dt>Neurônios</dt><dd data-measure="neurons">–</dd></div>
           </dl>
-          <p id="xray-verdict"></p>
-          <table>
-            <caption>E se a situação mudasse agora?</caption>
-            <thead><tr><td></td><th scope="col">Como está</th><th scope="col">Com veneno</th><th scope="col">Sem comida</th></tr></thead>
-            <tbody id="xray-table"></tbody>
-          </table>
-          <button id="xray-family" type="button" aria-pressed="false">Acender a família dela</button>
-          <details>
-            <summary>Ver o cérebro</summary>
-            <canvas id="brain" role="img" aria-label="Rede neural da célula: 24 entradas, de 1 a 8 neurônios e 12 saídas"></canvas>
-            <p id="xray-neurons"></p>
-            <p><i class="line push"></i>empurra para cima <i class="line pull"></i>puxa para baixo</p>
-          </details>
+          <section>
+            <h3>Resistência e ocupação</h3>
+            <canvas id="chart" class="chart" role="img" aria-label="Resistência e ocupação da placa ao longo dos passos"></canvas>
+            <p class="note"><i class="line resistant"></i>Resistência <i class="line"></i>Placa ocupada <i class="line dose"></i>Veneno</p>
+          </section>
+          <section><h3>Espécies</h3><canvas id="species-chart" class="chart small" role="img" aria-label="Número de espécies ao longo dos passos"></canvas></section>
+          <section><h3>Geração média</h3><canvas id="generation-chart" class="chart small" role="img" aria-label="Geração média ao longo dos passos"></canvas></section>
+          <section><h3>Neurônios por célula, em média</h3><canvas id="neurons-chart" class="chart small" role="img" aria-label="Média de neurônios por célula ao longo dos passos"></canvas></section>
+          <section><h3>Células por número de neurônios</h3><ol id="brain-sizes"></ol></section>
+          <section>
+            <h3>Últimas medidas</h3>
+            <table>
+              <thead><tr><th scope="col">Passo</th><th scope="col">Células</th><th scope="col">Resist.</th><th scope="col">Espécies</th><th scope="col">Geração</th><th scope="col">Neurônios</th></tr></thead>
+              <tbody id="samples"></tbody>
+            </table>
+          </section>
+          <section>
+            <h3>Levar os dados</h3>
+            <p id="export-note" class="note"></p>
+            <div class="row">
+              <button id="export-csv" type="button">Baixar CSV</button>
+              <button id="export-json" type="button">Baixar JSON</button>
+            </div>
+          </section>
         </div>
-      </section>
 
-      <section>
-        <button id="flood" type="button">Envenenar a placa inteira</button>
-        <fieldset id="tools" class="grid"><legend>Ou escolha e clique na placa</legend></fieldset>
-        <label>Tamanho do pincel<input id="radius" type="range" min="4" max="70" value="22" /></label>
-      </section>
-
-      <section id="tree">
-        <h2>Árvore das famílias</h2>
-        <p id="tree-note">A árvore aparece quando a placa chegar ao passo 100.</p>
-        <div id="branches"><canvas id="tree-lines" aria-hidden="true"></canvas><ul id="tree-rows"></ul></div>
-      </section>
-
-      <section>
-        <p class="plate">Placa nº <span id="seed">–</span>, passo <span id="step">–</span></p>
-        <div class="grid">
-          <button id="repeat" type="button">Repetir esta</button>
-          <button id="restart" type="button">Outra placa</button>
+        <div id="panel-tree" role="tabpanel" aria-labelledby="tab-tree">
+          <h2>Árvore das famílias</h2>
+          <p id="tree-note">A árvore aparece quando a placa chegar ao passo 100.</p>
+          <div id="branches"><canvas id="tree-lines" aria-hidden="true"></canvas><ul id="tree-rows"></ul></div>
         </div>
-        <label>Erros na cópia (mutação)<input id="mutation" type="range" min="0" max="0.06" step="0.001" /></label>
-      </section>
-      <p class="hint">Aproxime com a roda do mouse ou dois dedos. Arraste com o botão direito. Espaço pausa. Sem mouse: Tab até a placa, setas, Enter, + e -.</p>
-    </aside>
 
-    <dialog id="guide" aria-labelledby="guide-title">
-      <header>
-        <h2 id="guide-title">Entenda o projeto</h2>
-        <fieldset id="levels" class="segments"><legend class="hidden">Nível da explicação</legend></fieldset>
-        <form method="dialog"><button type="submit" aria-label="Fechar explicação">Fechar</button></form>
-      </header>
-      <article data-level="simple">
-        <h3>Uma placa cheia de seres inventados</h3>
-        <p>Cada pontinho é uma célula. Ela come, gasta energia, disputa espaço, envelhece e morre. Tem também um cérebro minúsculo, que decide o que comer e para onde crescer.</p>
-        <p>Ninguém programou o melhor cérebro. No começo todos são sorteados, e a maioria é ruim. Quem consegue sobreviver se copia, e a cópia sai com pequenos erros. Alguns erros ajudam, e esses se espalham.</p>
-        <p>O cérebro também muda de tamanho. De vez em quando uma filha nasce com um neurônio a mais, copiado de outro, ou com um a menos. Cada neurônio gasta energia, então cérebro grande só se espalha quando compensa.</p>
-        <h3>O que acontece com o veneno</h3>
-        <div class="story">
-          <figure><img src="/story-before.png" width="320" height="320" loading="lazy" alt="Placa quase toda azul, com poucas células amarelas e verdes" /><figcaption>Antes: quase ninguém resiste. As amarelas, sim.</figcaption></figure>
-          <figure><img src="/story-poisoned.png" width="320" height="320" loading="lazy" alt="Placa roxa de veneno com pequenas ilhas de células" /><figcaption>Depois da dose: sobram ilhas.</figcaption></figure>
-          <figure><img src="/story-after.png" width="320" height="320" loading="lazy" alt="Placa de novo cheia, misturando células amarelas, verdes e azuis" /><figcaption>Mais tarde: os descendentes delas enchem a placa.</figcaption></figure>
-        </div>
-        <p>O veneno não ensinou ninguém a resistir. Ele matou quem não resistia e deixou o espaço livre para o resto. É a mesma lógica das bactérias que resistem a antibióticos.</p>
-        <p>Resistir gasta energia. Quando o veneno some, quem não resiste volta a levar vantagem, e a resistência diminui aos poucos. Por isso o intervalo entre as doses pode mudar o resultado.</p>
-        <h3>Uma dose forte ou várias fracas?</h3>
-        <p>Testei as duas, com a mesma quantidade total de veneno. Com pouco veneno, a dose única deixou mais resistência. Com mais veneno, foi o contrário: as doses fracas mataram menos e deixaram muito mais resistentes. Vale para este mundo inventado, não como conselho sobre remédios.</p>
-        <h3>Experimente</h3>
-        <ol>
-          <li>Em "A cor mostra", escolha Resistência e deixe a placa encher.</li>
-          <li>Com "Examinar uma célula", clique em algumas e veja se resistem. Depois feche o painel para a placa andar de novo.</li>
-          <li>Tente adivinhar quem vai sobreviver.</li>
-          <li>Envenene a placa inteira e observe o gráfico.</li>
-          <li>Repita a mesma placa com o controle de erros na cópia no zero. O que muda?</li>
-        </ol>
-        <h3>Quem é parente de quem</h3>
-        <p>A árvore das famílias mostra de onde vieram as células de agora. Cada linha é um ramo, que nasce de outro mais antigo e termina quando a última célula dele morre. Clique em um ramo para ver onde ele está na placa. Uma linha roxa marca o veneno: repare em quais ramos passam por ela.</p>
-        <h3>O que isto não é</h3>
-        <p>Não é uma bactéria de verdade nem serve para prever o efeito de um remédio. As regras foram inventadas para deixar a seleção natural visível.</p>
-      </article>
-      <article data-level="technical" hidden>
+        <article id="panel-method" role="tabpanel" aria-labelledby="tab-method">
         <h3>Resumo</h3>
         <p>Um autômato celular em que cada célula tem a própria rede neural, sem treino e sem gradiente. Os pesos só mudam na cópia, por mutação ou pela duplicação de um neurônio, e a única pontuação é continuar vivo. Roda inteiro na GPU, com WebGPU e TypeScript, sem servidor.</p>
         <h3>A rede de cada célula</h3>
-        <pre>24 entradas ─▶ 1 a 8 neurônios (tanh) ─▶ 12 saídas
-vizinhança     24 pesos por neurônio     12 por neurônio
-comida, veneno                 ataque, defesa, memória,
-energia, idade                 dieta, resistência, secreção
+        <pre>24 entradas
+  vizinhança, comida, veneno,
+  energia, idade
+   │  24 pesos por neurônio
+   ▼
+1 a 8 neurônios (tanh)
+   │  12 pesos por neurônio
+   ▼
+12 saídas
+  ataque, defesa, memória,
+  dieta, resistência, secreção
 
-+ 12 constantes das saídas e 6 pesos para escolher
-  a direção de reprodução
-= 54 a 306 pesos, de 1 byte cada, num genoma de 312</pre>
++ 12 constantes das saídas
++ 6 pesos para escolher a
+  direção de reprodução
+= 54 a 306 pesos de 1 byte
+  num genoma de 312</pre>
         <p>Em 1% dos nascimentos a rede ganha ou perde um neurônio inteiro. O novo é cópia de outro, e os dois dividem o trabalho pela metade. A cópia sozinha quase não muda o comportamento; a diferença vem das mutações seguintes. A ideia imita a duplicação de genes.</p>
         <p>A placa padrão tem 384 × 384 posições, com cerca de 110 mil redes rodando ao mesmo tempo.</p>
         <p>Em "Examinar uma célula", a página lê esse genoma da GPU e refaz a conta em TypeScript, para responder o que a célula faria em outra situação. Um teste compara essa conta com a do shader.</p>
@@ -164,9 +211,117 @@ energia, idade                 dieta, resistência, secreção
         <p>Mudar não é evoluir. O experimento transplanta só os genomas para uma placa nova, sem memória e sem mutação, e põe dois grupos para competir. Em cinco sementes, placas com mutação ficaram com 86% a 98,8% contra placas em que a seleção só podia escolher entre os genomas sorteados no início. Entre grupos iguais, o resultado ficou entre 42% e 56%.</p>
         <h3>Limites</h3>
         <p>As regras foram ajustadas à mão e "espécie" aqui é uma faixa de genomas parecidos, não uma definição biológica. Um cérebro maior também não é melhor por si só: nas placas envenenadas várias vezes a média de neurônios terminou maior do que na cópia sem veneno, mas no duelo direto o resultado variou. O número da placa repete o sorteio, mas outra GPU pode arredondar diferente.</p>
-        <p><a href="https://github.com/HenriqueSchroeder/petri">Código, testes e experimentos no GitHub</a></p>
+        <p>Não é evidência médica. As regras foram inventadas, e os números dos experimentos valem para as regras padrão.</p>
+        <h3>O que cada medida quer dizer</h3>
+        <dl class="terms">
+          <div><dt>Resistência</dt><dd>Média da resistência que as células vivas usam naquele passo, de 0% a 100%.</dd></div>
+          <div><dt>Placa ocupada</dt><dd>Parte da área dentro do vidro que tem uma célula viva.</dd></div>
+          <div><dt>Espécies</dt><dd>Faixas de genomas parecidos com pelo menos 0,2% das células vivas. Mede diversidade.</dd></div>
+          <div><dt>Geração</dt><dd>Média de cópias desde a célula fundadora.</dd></div>
+        </dl>
+        <p>
+          <a href="https://github.com/HenriqueSchroeder/petri/blob/main/docs/experiments.md">Método e tabelas</a> ·
+          <a href="https://github.com/HenriqueSchroeder/petri/blob/main/docs/how-it-works.md">Regras do mundo</a> ·
+          <a href="https://github.com/HenriqueSchroeder/petri">Código</a>
+        </p>
+        </article>
+
+        <div id="panel-suggest" role="tabpanel" aria-labelledby="tab-suggest">
+          <h2>Deixar uma sugestão</h2>
+          <form id="suggestion" novalidate>
+            <fieldset class="kinds">
+              <legend>O que você quer contar?</legend>
+              <label><input type="radio" name="kind" value="ideia" checked />Uma ideia</label>
+              <label><input type="radio" name="kind" value="resultado" />Um resultado</label>
+              <label><input type="radio" name="kind" value="erro" />Um erro</label>
+            </fieldset>
+            <label for="suggestion-text">Sua sugestão</label>
+            <textarea id="suggestion-text" rows="5" maxlength="2000" aria-describedby="suggestion-error"></textarea>
+            <p id="suggestion-error" role="alert"></p>
+            <label><input id="suggestion-link" type="checkbox" checked />Incluir o link que repete esta placa</label>
+            <p class="public">A sugestão é <b>pública</b> e precisa de uma <b>conta no GitHub</b>. Nada é enviado daqui: o texto abre pronto no GitHub, e você confere antes de publicar.</p>
+            <button class="primary" type="submit">Continuar no GitHub</button>
+          </form>
+        </div>
+      </div>
+    </aside>
+
+    <section id="xray" aria-labelledby="xray-title" hidden>
+      <header>
+        <h2 id="xray-title">Célula examinada</h2>
+        <button id="xray-close" type="button">Fechar</button>
+      </header>
+      <p id="xray-status" role="status"></p>
+      <p id="xray-announcement" class="hidden" role="status"></p>
+      <div id="xray-body">
+        <div class="portrait">
+          <canvas id="portrait" width="208" height="208" role="img" aria-label="A célula de perto, no centro, com as vizinhas"></canvas>
+          <div>
+            <p id="xray-verdict"></p>
+            <p id="xray-id"></p>
+          </div>
+        </div>
+        <dl class="bars">
+          <div><dt>Energia</dt><dd><i id="xray-energy" class="bar"></i><span></span></dd></div>
+          <div><dt>Resistência</dt><dd><i id="xray-tolerance" class="bar resistant"></i><span></span></dd></div>
+          <div><dt>Come</dt><dd class="scale">Açúcar<i id="xray-diet" class="bar"></i>Restos</dd></div>
+        </dl>
+        <button id="xray-family" type="button" aria-pressed="false">Acender a família dela</button>
+        <table>
+          <caption>E se a situação mudasse agora?</caption>
+          <thead><tr><td></td><th scope="col">Como está</th><th scope="col">Com veneno</th><th scope="col">Sem comida</th></tr></thead>
+          <tbody id="xray-table"></tbody>
+        </table>
+        <details>
+          <summary>Ver o cérebro: <span id="xray-neurons"></span></summary>
+          <canvas id="brain" role="img" aria-label="Rede neural da célula: 24 entradas, de 1 a 8 neurônios e 12 saídas"></canvas>
+          <p><i class="line push"></i>empurra para cima <i class="line pull"></i>puxa para baixo</p>
+        </details>
+      </div>
+    </section>
+
+    <dialog id="guide" aria-labelledby="guide-title">
+      <header>
+        <h2 id="guide-title">Entenda o projeto</h2>
+        <form method="dialog"><button type="submit">Fechar</button></form>
+      </header>
+      <article>
+        <h3>Uma placa cheia de seres inventados</h3>
+        <p>Cada pontinho é uma célula. Ela come, gasta energia, disputa espaço, envelhece e morre. Tem também um cérebro minúsculo, que decide o que comer e para onde crescer.</p>
+        <p>Ninguém programou o melhor cérebro. No começo todos são sorteados, e a maioria é ruim. Quem consegue sobreviver se copia, e a cópia sai com pequenos erros. Alguns erros ajudam, e esses se espalham.</p>
+        <p>O cérebro também muda de tamanho. De vez em quando uma filha nasce com um neurônio a mais, copiado de outro, ou com um a menos. Cada neurônio gasta energia, então cérebro grande só se espalha quando compensa.</p>
+        <h3>O que acontece com o veneno</h3>
+        <div class="story">
+          <figure><img src="/story-before.png" width="320" height="320" loading="lazy" alt="Placa quase toda azul, com poucas células amarelas e verdes" /><figcaption>Antes: quase ninguém resiste. As amarelas, sim.</figcaption></figure>
+          <figure><img src="/story-poisoned.png" width="320" height="320" loading="lazy" alt="Placa roxa de veneno com pequenas ilhas de células" /><figcaption>Depois da dose: sobram ilhas.</figcaption></figure>
+          <figure><img src="/story-after.png" width="320" height="320" loading="lazy" alt="Placa de novo cheia, misturando células amarelas, verdes e azuis" /><figcaption>Mais tarde: os descendentes delas enchem a placa.</figcaption></figure>
+        </div>
+        <p>O veneno não ensinou ninguém a resistir. Ele matou quem não resistia e deixou o espaço livre para o resto. É a mesma lógica das bactérias que resistem a antibióticos.</p>
+        <p>Resistir gasta energia. Quando o veneno some, quem não resiste volta a levar vantagem, e a resistência diminui aos poucos. Por isso o intervalo entre as doses pode mudar o resultado.</p>
+        <h3>Uma dose forte ou várias fracas?</h3>
+        <p>Testei as duas, com a mesma quantidade total de veneno. Com pouco veneno, a dose única deixou mais resistência. Com mais veneno, foi o contrário: as doses fracas mataram menos e deixaram muito mais resistentes. Vale para este mundo inventado, não como conselho sobre remédios.</p>
+        <h3>Experimente</h3>
+        <ol>
+          <li>Em "A cor mostra", escolha Resistência e deixe a placa encher.</li>
+          <li>Clique em algumas células e veja se resistem. Depois feche a ficha para a placa andar de novo.</li>
+          <li>Tente adivinhar quem vai sobreviver.</li>
+          <li>Envenene a placa e observe o gráfico.</li>
+          <li>No nível Avançado, comece a mesma placa sem erros na cópia: taxa de mutação e chance de ganhar ou perder neurônio no zero. O que muda?</li>
+        </ol>
+        <h3>Quem é parente de quem</h3>
+        <p>A árvore das famílias, no nível Avançado, mostra de onde vieram as células de agora. Cada linha é um ramo, que nasce de outro mais antigo e termina quando a última célula dele morre. Clique em um ramo para ver onde ele está na placa. Uma linha roxa marca o veneno: repare em quais ramos passam por ela.</p>
+        <h3>O que isto não é</h3>
+        <p>Não é uma bactéria de verdade nem serve para prever o efeito de um remédio. As regras foram inventadas para deixar a seleção natural visível.</p>
+        <h3>Quer os detalhes?</h3>
+        <p>O nível Avançado tem o método, os limites, as medidas e o controle das regras.</p>
+        <button id="open-method" type="button">Ver a parte técnica</button>
       </article>
     </dialog>
+    <dialog id="suggest-dialog" aria-label="Deixar uma sugestão">
+      <form method="dialog"><button type="submit">Fechar</button></form>
+    </dialog>
+    <div id="notice" hidden><p role="alert"></p><button type="button">Fechar</button></div>
+    <p id="tip" hidden></p>
     <p id="error" role="alert" hidden></p>
     <script type="module" src="/src/main.ts"></script>
   </body>

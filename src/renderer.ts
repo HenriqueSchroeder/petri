@@ -16,13 +16,14 @@ export class Renderer {
   constructor(
     private readonly sim: Simulation,
     format: GPUTextureFormat,
+    seeThrough = false,
   ) {
     const { device } = sim;
     const module = device.createShaderModule({ code: source });
     this.pipeline = device.createRenderPipeline({
       layout: 'auto',
       vertex: { module },
-      fragment: { module, targets: [{ format }] },
+      fragment: { module, targets: [{ format }], constants: { SEE_THROUGH: Number(seeThrough) } },
     });
     this.uniforms = device.createBuffer({
       size: UNIFORM_BYTES,

@@ -100,6 +100,10 @@ censuses, drops ancestors with no living descendant, and finds the branches.
 
 ## Changing the rules
 
-Costs and rates are plain numbers in `src/sim.wgsl`; mutation, light, poison
-decay, neuron cost and the rate of gaining or losing neurons are in `DEFAULT_SETTINGS` in `src/simulation.ts`. After changing them, run
-the experiments again: the published numbers apply only to the current rules.
+Mutation, light, poison half-life, first neurons, neuron cost, the rate of gaining
+or losing neurons and a schedule of doses can be set in the "Montar" tab or in the
+address, and apply when a dish starts. A dose lands on its exact step at any speed.
+Their defaults are in `DEFAULT_SETTINGS` in `src/simulation.ts`, and the accepted
+ranges in `src/setup.ts`. The other costs and rates are plain numbers in
+`src/sim.wgsl`. After changing any of them, run the experiments again: the
+published numbers apply only to the current rules.
