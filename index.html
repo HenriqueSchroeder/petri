@@ -197,6 +197,9 @@
         <p>Em 1% dos nascimentos a rede ganha ou perde um neurônio inteiro. O novo é cópia de outro, e os dois dividem o trabalho pela metade. A cópia sozinha quase não muda o comportamento; a diferença vem das mutações seguintes. A ideia imita a duplicação de genes.</p>
         <p>A placa padrão tem 384 × 384 posições, com cerca de 110 mil redes rodando ao mesmo tempo.</p>
         <p>Em "Examinar uma célula", a página lê esse genoma da GPU e refaz a conta em TypeScript, para responder o que a célula faria em outra situação. Um teste compara essa conta com a do shader.</p>
+        <h3>Seguir uma linha de mãe para filha</h3>
+        <p>Enquanto você acompanha uma célula, a página lê o entorno dela depois de cada passo. Ali está quem ganhou cada posição em <b>resolve</b>: a mãe de cada recém-nascida. A posição e o passo de nascimento identificam cada célula sem erro, porque nenhuma sai do lugar. Filhas nascidas antes de você começar não contam, já que a página não viu. Um teste confere cada passagem com a marca da árvore, que vem de outro mecanismo.</p>
+        <p>A comparação usa o genoma de cada célula seguida. Um neurônio só conta como o mesmo se nunca saiu da linha; se um sumiu e outro nasceu no lugar, são dois. A frase sobre o comportamento roda os dois cérebros na mesma situação e vale só para o passo seguinte. Em linhas longas a página guarda até 48 células, sempre com a primeira.</p>
         <h3>Árvore genealógica sem registrar nascimentos</h3>
         <p>A cada 100 passos, cada célula recebe uma marca que as filhas herdam. No censo seguinte, a marca diz qual era a antepassada de cada célula viva. O parentesco é exato; o momento de cada separação é aproximado, entre dois censos. Cada família tem o seu ramo, e uma linhagem se separa dela quando chega a 5% das células vivas. Nenhuma regra lê a marca, e um teste confere que a placa fica idêntica com e sem ela.</p>
         <h3>Um passo, cinco compute shaders</h3>
@@ -250,8 +253,8 @@
       <header>
         <h2 id="xray-title">Célula examinada</h2>
         <button id="xray-close" type="button">Fechar</button>
+        <p id="xray-status" role="status"></p>
       </header>
-      <p id="xray-status" role="status"></p>
       <p id="xray-announcement" class="hidden" role="status"></p>
       <div id="xray-body">
         <div class="portrait">
@@ -266,17 +269,27 @@
           <div><dt>Resistência</dt><dd><i id="xray-tolerance" class="bar resistant"></i><span></span></dd></div>
           <div><dt>Come</dt><dd class="scale">Açúcar<i id="xray-diet" class="bar"></i>Restos</dd></div>
         </dl>
-        <button id="xray-family" type="button" aria-pressed="false">Acender a família dela</button>
+        <div id="xray-actions">
+          <button id="xray-follow" type="button" aria-pressed="false">Acompanhar esta célula</button>
+          <button id="xray-family" type="button" aria-pressed="false">Acender a família dela</button>
+        </div>
+        <p id="xray-line" hidden></p>
+        <details>
+          <summary>Ver o cérebro: <span id="xray-neurons"></span></summary>
+          <div id="ancestry" hidden>
+            <button id="compare" class="simple" type="button" aria-pressed="false">Comparar com a primeira da linha</button>
+            <label class="advanced">Comparar com<select id="ancestor"></select></label>
+            <p id="difference"></p>
+          </div>
+          <canvas id="brain" role="img"></canvas>
+          <p id="brain-now"><i class="line push"></i>empurra para cima <i class="line pull"></i>puxa para baixo</p>
+          <p id="brain-changes" hidden><i class="line changed"></i>mudou <i class="line same"></i>igual <i class="changed"></i>neurônio novo <i class="lost"></i>perdido</p>
+        </details>
         <table>
           <caption>E se a situação mudasse agora?</caption>
           <thead><tr><td></td><th scope="col">Como está</th><th scope="col">Com veneno</th><th scope="col">Sem comida</th></tr></thead>
           <tbody id="xray-table"></tbody>
         </table>
-        <details>
-          <summary>Ver o cérebro: <span id="xray-neurons"></span></summary>
-          <canvas id="brain" role="img" aria-label="Rede neural da célula: 24 entradas, de 1 a 8 neurônios e 12 saídas"></canvas>
-          <p><i class="line push"></i>empurra para cima <i class="line pull"></i>puxa para baixo</p>
-        </details>
       </div>
     </section>
 
@@ -304,10 +317,14 @@
         <ol>
           <li>Em "A cor mostra", escolha Resistência e deixe a placa encher.</li>
           <li>Clique em algumas células e veja se resistem. Depois feche a ficha para a placa andar de novo.</li>
+          <li>Na ficha, escolha Acompanhar. O cérebro passa a mudar na tela junto com a célula.</li>
           <li>Tente adivinhar quem vai sobreviver.</li>
           <li>Envenene a placa e observe o gráfico.</li>
           <li>No nível Avançado, comece a mesma placa sem erros na cópia: taxa de mutação e chance de ganhar ou perder neurônio no zero. O que muda?</li>
         </ol>
+        <h3>Acompanhar uma linha</h3>
+        <p>Uma célula não aprende: as conexões do cérebro dela são as mesmas do nascimento até a morte. O que se mexe no desenho são os sinais que passam por elas. As conexões só mudam de mãe para filha. Para dar tempo de ver, a velocidade Lenta fica ainda mais lenta: uns 8 passos por segundo.</p>
+        <p>Por isso, quando a célula acompanhada morre, a ficha segue com a filha mais nova, e depois com a filha dela. "Comparar com a primeira da linha" mostra em verde o que já mudou no caminho. Muitas linhas acabam logo, sem nenhuma filha viva. É a seleção acontecendo: tente com outra célula.</p>
         <h3>Quem é parente de quem</h3>
         <p>A árvore das famílias, no nível Avançado, mostra de onde vieram as células de agora. Cada linha é um ramo, que nasce de outro mais antigo e termina quando a última célula dele morre. Clique em um ramo para ver onde ele está na placa. Uma linha roxa marca o veneno: repare em quais ramos passam por ela.</p>
         <h3>O que isto não é</h3>

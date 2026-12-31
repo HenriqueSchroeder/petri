@@ -1,5 +1,5 @@
-import { decodeCell, decodeGenome, neuronsIn, type Probe } from './brain';
-import { ACTIVE_WORD, CELL_BYTES, CELL_WORD, FIELD_BYTES, GENOME_BYTES, MARK } from './layout';
+import { type Cell, decodeBrain, decodeCell, type Probe } from './brain';
+import { CELL_BYTES, CELL_WORD, FIELD_BYTES, GENOME_BYTES, MARK } from './layout';
 import source from './sim.wgsl?raw';
 import { parseStats, STATS_WORDS, type Stats } from './stats';
 
@@ -38,6 +38,19 @@ export const DEFAULT_SETTINGS: Settings = {
   neuronCost: 0.0003,
   resizeRate: 0.01,
   firstNeurons: 0,
+};
+
+/** How far around a followed cell births are seen: farther than its line can move in the steps of one frame. */
+const WATCHED = 7;
+
+/** The squares around one cell right after a step. */
+export type Sighting = {
+  step: number;
+  /** Everyone born there in this very step, and the square of the mother. */
+  births: { square: number; mother: number }[];
+  /** Undefined outside the squares that were read. */
+  cellAt: (square: number) => Cell | undefined;
+  genomeAt: (square: number) => ArrayBuffer;
 };
 
 /** The square itself first, then the ones around it, closest first. */
@@ -259,7 +272,6 @@ export class Simulation {
     const [dx, dy] = found;
     const [sugar = 0, waste = 0, poison = 0] = new Float32Array(line(field, dy), (dx + 2) * FIELD_BYTES, 3);
     const start = (dx + 2) * GENOME_BYTES;
-    const genome = line(genomes, dy).slice(start, start + GENOME_BYTES);
     return {
       index: (row + dy) * size + column + dx,
       step,
@@ -269,8 +281,65 @@ export class Simulation {
         .map(([ox, oy]) => cellAt(dx + ox, dy + oy))
         .filter(({ alive }) => alive),
       place: { sugar, waste, poison },
-      weights: decodeGenome(genome),
-      neurons: neuronsIn(new Uint32Array(genome)[ACTIVE_WORD] ?? 0),
+      ...decodeBrain(line(genomes, dy).slice(start, start + GENOME_BYTES)),
+    };
+  }
+
+  /**
+   * Reads the squares around one, and who gave birth to whom in the last step. The copy enters the GPU queue now.
+   * Call it right after `advance(1)`: only then does the scratch buffer hold the winner that `resolve` chose for
+   * each square, which is the mother of the cell that `commit` put there.
+   */
+  async watch(square: number): Promise<Sighting> {
+    const { size, step } = this;
+    const span = (middle: number) => [Math.max(middle - WATCHED, 0), Math.min(middle + WATCHED, size - 1)] as const;
+    const [left, right] = span(square % size);
+    const [top, bottom] = span(Math.floor(square / size));
+    const [width, height] = [right - left + 1, bottom - top + 1];
+    const parts = [
+      [this.cells, CELL_BYTES],
+      [this.genomes, GENOME_BYTES],
+      [this.scratch, 4],
+    ] as const;
+    const staging = this.device.createBuffer({
+      size: width * height * (CELL_BYTES + GENOME_BYTES + 4),
+      usage: GPUBufferUsage.MAP_READ | GPUBufferUsage.COPY_DST,
+    });
+    const encoder = this.device.createCommandEncoder();
+    let offset = 0;
+    for (const [buffer, bytes] of parts) {
+      for (let row = top; row <= bottom; row++) {
+        encoder.copyBufferToBuffer(buffer, (row * size + left) * bytes, staging, offset, width * bytes);
+        offset += width * bytes;
+      }
+    }
+    this.device.queue.submit([encoder.finish()]);
+    await staging.mapAsync(GPUMapMode.READ);
+    const data = staging.getMappedRange().slice(0);
+    staging.destroy();
+
+    const genomes = width * height * CELL_BYTES;
+    const winners = new Uint32Array(data, genomes + width * height * GENOME_BYTES);
+    const placeOf = (at: number) => {
+      const [x, y] = [(at % size) - left, Math.floor(at / size) - top];
+      return x >= 0 && x < width && y >= 0 && y < height ? y * width + x : undefined;
+    };
+    const births: Sighting['births'] = [];
+    winners.forEach((winner, place) => {
+      const born = (top + Math.floor(place / width)) * size + left + (place % width);
+      if (winner > 0) births.push({ square: born, mother: winner - 1 });
+    });
+    return {
+      step,
+      births,
+      cellAt: (at) => {
+        const place = placeOf(at);
+        return place === undefined ? undefined : decodeCell(data, place);
+      },
+      genomeAt: (at) => {
+        const start = genomes + (placeOf(at) ?? 0) * GENOME_BYTES;
+        return data.slice(start, start + GENOME_BYTES);
+      },
     };
   }
 

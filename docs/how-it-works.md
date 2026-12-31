@@ -75,6 +75,33 @@ next step, not what the cell would do after living there for a while.
 `tests/brain.test.ts` compares this copy with the traits the GPU writes. If you
 change the inputs or the layers in one place, it fails until you change both.
 
+## Following a line
+
+The weights of a cell never change, so a live diagram can only show its signals. To see weights change,
+the page follows a cell, then a daughter, then a daughter of hers.
+
+A cell never leaves its square, and a square gets at most one cell per step, so the square and the step
+of birth name one single cell. After `resolve`, the `winner` buffer holds, for each square, the neighbor
+that takes it: the mother of the cell that `commit` puts there. The next step overwrites it. While a cell
+is being followed, the page advances one step at a time and `Simulation.watch` copies the 15 x 15 squares
+around it after each one: cells, genomes and winners. The readings of a frame are awaited before the next
+frame, so they never pile up. Doses and samples still go through the `Recorder` and land on the same steps.
+
+`src/line.ts` keeps the living descendants whose birth was seen this way. When the followed cell dies, the
+line goes on with its youngest living daughter. Daughters born before following began are unknown, and the page
+says so instead of guessing. Without a known living daughter the line ends. That is common: in one mature
+256 x 256 dish, half of 191 lines were over within 130 steps. At one step per frame that is about two
+seconds, so while following, the slow speed runs one step every 120 ms at most.
+
+`tests/line.test.ts` checks every move against the marks of the family tree, which travel with the genome
+and not through `winner`.
+
+`src/compare.ts` compares the genomes of two cells of a line. A neuron counts as the same one only if it was
+there in every cell between them; one lost and another gained in the same place are two. The behavior sentence runs
+both networks in the same situation, and is about the next step only. A line keeps at most 48 cells, always with the first.
+
+## Families
+
 A family is every descendant of one founder. Families keep one number per dish,
 but not one color, because each mutation shifts the color a little.
 

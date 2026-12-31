@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { ADVANCED, around, DISH, dishOf, examineOne, open, pause, runTo, saveRun, value } from './page';
+import { ADVANCED, around, DISH, dishOf, examineOne, open, pause, runTo, saveRun, value, whiteRing } from './page';
 
 const zoomed = (page: Page) => page.locator('#stage[data-zoomed]');
 /** The dish without the ring of the brush. */
@@ -130,31 +130,6 @@ test('a cell examined while zoomed stays in sight beside the panel', async ({ pa
   const mark = await whiteRing(page, frame, frame.radius * 1.2);
   expect(mark.count).toBeGreaterThan(20);
 });
-
-/** The middle of the white ring near a point. */
-async function whiteRing(page: Page, near: { x: number; y: number }, reach: number) {
-  await page.locator('h1').first().hover({ force: true });
-  await page.waitForTimeout(500);
-  const clip = { x: near.x - reach, y: near.y - reach, width: reach * 2, height: reach * 2 };
-  const shot = (await page.screenshot({ clip })).toString('base64');
-  const found = await page.evaluate(async (data) => {
-    const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${data}`)).blob());
-    const g = new OffscreenCanvas(image.width, image.height).getContext('2d');
-    if (!g) throw new Error('No 2D context');
-    g.drawImage(image, 0, 0);
-    const { data: rgba, width } = g.getImageData(0, 0, image.width, image.height);
-    const sum = { x: 0, y: 0, count: 0 };
-    for (let i = 0; i < rgba.length; i += 4) {
-      if (Math.min(rgba[i] ?? 0, rgba[i + 1] ?? 0, rgba[i + 2] ?? 0) < 235) continue;
-      sum.x += (i / 4) % width;
-      sum.y += Math.floor(i / 4 / width);
-      sum.count++;
-    }
-    return sum;
-  }, shot);
-  const { count } = found;
-  return { x: clip.x + found.x / count, y: clip.y + found.y / count, count };
-}
 
 test('another dish is a fresh one in the simple level and keeps the experiment in the advanced one', async ({
   page,
