@@ -9,6 +9,7 @@ import {
   open,
   pause,
   runTo,
+  steady,
   value,
   whiteRing,
 } from './page';
@@ -44,10 +45,7 @@ test('following runs the dish slowly and keeps the panel and the diagram up to d
 
   await page.keyboard.press('Space');
   await pressed(page, 'Pausa');
-  await page.waitForTimeout(700);
-  const paused = await page.locator('#xray-id').innerText();
-  await page.waitForTimeout(700);
-  await expect(page.locator('#xray-id')).toHaveText(paused);
+  const paused = await steady(page, '#xray-id');
   await expect(unfollow(page)).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Space');
   await pressed(page, 'Lenta');
@@ -143,7 +141,7 @@ test('the line goes on with a daughter, and her brain can be compared with the f
   await followToDaughter(page);
   await page.keyboard.press('Space');
   await expect(page.locator('#xray-line')).toContainText('a ficha passou para a filha mais nova');
-  await page.waitForTimeout(700); // the panel catches up with the last step
+  await steady(page, '#xray-id');
   const signals = await picture(page);
   const compare = page.getByRole('button', { name: 'Comparar com a primeira da linha' });
   await compare.click();

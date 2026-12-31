@@ -40,7 +40,26 @@ export async function runTo(page: Page, step: number) {
 
 export async function pause(page: Page) {
   await page.getByRole('button', { name: 'Pausa' }).click();
-  await page.waitForTimeout(700); // the numbers catch up with the last step
+  await steady(page, '[data-measure=step]');
+}
+
+/** Waits until a text stops changing, and returns it. A slow machine may still be finishing the last frame. */
+export async function steady(page: Page, selector: string): Promise<string> {
+  const read = async () => (await page.locator(selector).first().textContent()) ?? '';
+  let last = await read();
+  let same = 0;
+  await expect
+    .poll(
+      async () => {
+        const now = await read();
+        same = now === last ? same + 1 : 0;
+        last = now;
+        return same;
+      },
+      { intervals: [500] },
+    )
+    .toBeGreaterThanOrEqual(3);
+  return last;
 }
 
 type Spot = { x: number; y: number };
