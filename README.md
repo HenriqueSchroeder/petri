@@ -40,6 +40,7 @@ between them never restarts the dish.
 | Control                    | What it does                                                          |
 | -------------------------- | --------------------------------------------------------------------- |
 | Click on the dish          | Pause on one cell: its brain, what it would do in trouble, its family |
+| Acompanhar esta célula     | Watch its signals live, then go on with its daughters and compare     |
 | Envenenar a placa          | One dose of poison over the whole dish                                |
 | Outros pincéis             | Brushes: poison, sugar, scrape cells off, seed a new random species   |
 | A cor mostra               | Color by species, poison resistance, diet, attack or brain size       |
