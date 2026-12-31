@@ -1,5 +1,5 @@
 import { hash, hash3, unit } from './hash';
-import { CELL_BYTES, CELL_WORD, MAX_NEURONS } from './layout';
+import { ACTIVE_WORD, CELL_BYTES, CELL_WORD, MAX_NEURONS } from './layout';
 
 const CELL_WORDS = CELL_BYTES / 4;
 const LIFESPAN = 300;
@@ -20,7 +20,14 @@ export type Cell = {
 
 export type Place = { sugar: number; waste: number; poison: number };
 
-export type Probe = {
+/** What a genome builds. It never changes during a life. */
+export type Brain = {
+  weights: Float32Array;
+  /** Which of the eight places for neurons are in use. */
+  neurons: number[];
+};
+
+export type Probe = Brain & {
   index: number;
   step: number;
   seed: number;
@@ -28,9 +35,6 @@ export type Probe = {
   /** Only the living ones. */
   neighbors: Cell[];
   place: Place;
-  weights: Float32Array;
-  /** Which of the eight places for neurons are in use. */
-  neurons: number[];
 };
 
 export type Thought = {
@@ -66,12 +70,24 @@ export function decodeGenome(buffer: ArrayBuffer): Float32Array {
 export const neuronsIn = (active: number) =>
   Array.from({ length: MAX_NEURONS }, (_, neuron) => neuron).filter((neuron) => (active >> neuron) & 1);
 
+export const decodeBrain = (genome: ArrayBuffer): Brain => ({
+  weights: decodeGenome(genome),
+  neurons: neuronsIn(new Uint32Array(genome)[ACTIVE_WORD] ?? 0),
+});
+
 /** Strength of the connection between two neurons, in the layout the shader uses. */
 export const firstLayer = (weights: Float32Array, input: number, neuron: number) =>
   weights[neuron * NEURON_GENES + input] ?? 0;
 export const secondLayer = (weights: Float32Array, neuron: number, output: number) =>
   weights[neuron * NEURON_GENES + INPUTS + output] ?? 0;
-const bias = (weights: Float32Array, output: number) => weights[MAX_NEURONS * NEURON_GENES + output] ?? 0;
+export const bias = (weights: Float32Array, output: number) => weights[MAX_NEURONS * NEURON_GENES + output] ?? 0;
+
+const range = (first: number, count: number) => Array.from({ length: count }, (_, i) => first + i);
+/** Where each group of weights sits in the genome. */
+export const weightsOfNeuron = (neuron: number) => range(neuron * NEURON_GENES, NEURON_GENES);
+export const OUTPUT_CONSTANTS = range(MAX_NEURONS * NEURON_GENES, OUTPUTS);
+/** They score the directions to reproduce into. */
+export const GROWING = range(MAX_NEURONS * NEURON_GENES + OUTPUTS, 6);
 
 /** Runs the cell's network as the next step would. `place` lets us ask what it would do somewhere else. */
 export function think({ index, step, seed, cell, neighbors, place, weights, neurons }: Probe): Thought {
