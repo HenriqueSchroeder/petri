@@ -1,10 +1,13 @@
 import { defineConfig } from '@playwright/test';
 
+/** CI has no GPU, and how fast it draws varies a lot between runs. */
+const slow = Boolean(process.env.CI);
+
 export default defineConfig({
   testDir: 'e2e',
-  timeout: 90_000,
-  expect: { timeout: 40_000 }, // a software GPU on a busy CI machine takes a while to grow a dish
-  workers: 2,
+  timeout: slow ? 360_000 : 90_000,
+  expect: { timeout: slow ? 150_000 : 40_000 }, // a software GPU takes a while to grow a dish
+  workers: slow ? 1 : 2, // two browsers would share the same few cores
   use: {
     baseURL: 'http://localhost:4199',
     channel: 'chrome',
