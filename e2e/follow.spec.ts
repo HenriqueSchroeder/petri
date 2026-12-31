@@ -66,11 +66,15 @@ test('another level, another cell, closing and a new dish all end the following'
   await pressed(page, 'Pausa');
 
   await follow(page).click();
+  const status = page.locator('#xray-status');
   for (const { x, y } of around(await dishOf(page))) {
-    await page.mouse.click(x, y); // an empty spot changes nothing
-    await page.waitForTimeout(700);
+    await status.evaluate((node) => {
+      node.textContent = 'waiting';
+    });
+    await page.mouse.click(x, y);
+    await expect(status).not.toHaveText('waiting');
     if (await follow(page).isVisible()) break;
-    await pressed(page, 'Lenta');
+    await pressed(page, 'Lenta'); // an empty spot changes nothing
   }
   await expect(follow(page)).toHaveAttribute('aria-disabled', 'false');
   await pressed(page, 'Pausa');
